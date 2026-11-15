@@ -35,7 +35,7 @@ from ..ui.text_formatter import (
 from ..constants import StickerFileId
 
 
-from .song_link import handle_suno_song_link
+from .song_link import handle_suno_song_link, handle_acemusic_song_link
 from .tts import handle_text_to_voice
 
 #
@@ -84,19 +84,29 @@ async def route_text_message(
 
         return
 
-    is_valid, final_song_url = extract_valid_song_link_from_message_entities(
+    song_provider, final_url = extract_valid_song_link_from_message_entities(
         urls_dict,
     )
 
-    if not is_valid:
+    if not song_provider:
         txt = generate_non_suno_link_received_text(
-            wrong_url=final_song_url,
+            wrong_url=final_url,
         )
         await message.reply_text(txt)
         return
 
-    await handle_suno_song_link(
-        update=update,
-        context=context,
-        final_song_url=final_song_url,
-    )
+    if song_provider.name == "suno":
+
+        await handle_suno_song_link(
+            update=update,
+            context=context,
+            final_song_url=final_url,
+        )
+
+    elif song_provider.name == "acemusic":
+
+        await handle_acemusic_song_link(
+            update,
+            context,
+            final_url,
+        )

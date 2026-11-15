@@ -55,6 +55,7 @@ from app.features.suno.service import download_suno_song
 
 from ..services.notifications import notify_song_downloaded
 from ..services.thumbnail import get_audio_thumbnail
+from app.features.acemusic_downloader import AceSongScraper, DownloadedSong
 
 #
 
@@ -226,3 +227,73 @@ async def handle_suno_song_link(
             caption,
             do_quote=True,
         )
+
+
+async def handle_acemusic_song_link(
+    update: Update,
+    context: ContextTypes.DEFAULT_TYPE,
+    final_song_url: str,
+):
+    message = update.effective_message
+    chat = update.effective_chat
+    user = update.effective_user
+    if not message or not chat or not user:
+        RanaLogger.warning("msg,chat,user must present in call song link from message")
+        return
+
+    # start downloading in a worker thread, show the sticker meanwhile
+    task = asyncio.create_task(
+        asyncio.to_thread(
+            AceSongScraper().download_song,
+            final_song_url,
+            "downloads/acemusic",
+        )
+    )
+    sticker = await message.reply_sticker(StickerFileId.LIGHTNING)
+
+    result: DownloadedSong | None = None
+    try:
+        try:
+            result = await task
+        except Exception as e:
+            RanaLogger.error(f"Error downloading acemusic song: {e}")
+            result = None
+
+        if result is None:
+            await message.reply_text(
+                "❌ Could not download this song. Please check the link and try again.",
+                do_quote=True,
+            )
+            return
+
+        print(f"Downloaded song path: {result.audio_path}")
+        RanaLogger.info(f"Acemusic Downloaded {chat.id}:-> {result.audio_path}")
+
+        # send the file to the user
+        with open(result.audio_path, "rb") as audio_file:
+            await message.reply_audio(
+                audio=audio_file,
+                duration=result.details.duration_in_seconds,
+                title=result.details.title,
+                do_quote=True,
+                thumbnail=get_audio_thumbnail(),
+            )
+
+    except TelegramError as e:
+        RanaLogger.warning(f"Telegram error while sending acemusic song: {e}")
+        await message.reply_text(
+            "Sending the audio failed, please try again.", do_quote=True
+        )
+
+    finally:
+        # always delete the sticker, success or failure
+        try:
+            await sticker.delete()
+        except TelegramError:
+            pass
+
+        # always delete the downloaded files from disk
+        if result is not None:
+            result.audio_path.unlink(missing_ok=True)
+            if result.cover_path:
+                result.cover_path.unlink(missing_ok=True)

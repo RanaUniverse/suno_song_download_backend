@@ -41,7 +41,7 @@ import imageio_ffmpeg  # type: ignore This was pystub issu
 
 from app.config import settings
 
-from app.constants import UUID_REGEX
+from app.constants import SUNO_UUID_REGEX
 from app.features.suno.models import (
     AudioSampleResult,
     DownloadResult,
@@ -82,6 +82,18 @@ class SunoScraper:
         self.session = session or requests.Session()
         self.session.headers.update(DEFAULT_HEADERS)
         self.ffmpeg_exe = imageio_ffmpeg.get_ffmpeg_exe()
+
+    def extract_song_id(
+        self,
+        url_or_id: str,
+    ) -> str | None:
+        """
+        Extracts the Suno song Large UUID.
+        """
+        match = SUNO_UUID_REGEX.search(url_or_id)
+        if match:
+            return match.group(1)
+        return None
 
     def resolve_share_code_new(
         self,
@@ -134,7 +146,7 @@ class SunoScraper:
                     elif (
                         content_type == "song"
                         and content_id
-                        and UUID_REGEX.search(str(content_id))
+                        and SUNO_UUID_REGEX.search(str(content_id))
                     ):
                         return ResolvedSunoLink(
                             content_id=content_id,
@@ -149,18 +161,6 @@ class SunoScraper:
                 RanaLogger.warning(f"{e}")
                 pass
 
-        return None
-
-    def extract_song_id(
-        self,
-        url_or_id: str,
-    ) -> str | None:
-        """
-        Extracts the Suno song Large UUID.
-        """
-        match = UUID_REGEX.search(url_or_id)
-        if match:
-            return match.group(1)
         return None
 
     def scrape_song_info(
@@ -228,7 +228,7 @@ class SunoScraper:
         if hook_match:
             hook_id = hook_match.group(1)
 
-            if not UUID_REGEX.fullmatch(hook_id):
+            if not SUNO_UUID_REGEX.fullmatch(hook_id):
                 raise ValueError(f"Invalid Suno hook ID: {hook_id}")
 
             scrap_info = HookSongScraper().scrape(hook_id)

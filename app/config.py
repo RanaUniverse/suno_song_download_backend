@@ -386,6 +386,11 @@ class ExternalSettings(BaseModel):
     my_email_id: str = "RanaUniverse321+tg_bot_help@gmail.com"
 
 
+class AceMusicSettings(BaseModel):
+    base_urlL: str = "https://acemusic.ai"
+    domains: tuple[str, ...] = ("acemusic.ai",)
+
+
 class SunoSettings(BaseModel):
     base_url: str = "https://suno.com"
 
@@ -394,6 +399,11 @@ class SunoSettings(BaseModel):
         "http://suno.com",
         "https://suno.ai",
         "http://suno.ai",
+    )
+
+    domains: tuple[str, ...] = (
+        "suno.com",
+        "suno.ai",
     )
 
     user_agent: str = (
@@ -452,6 +462,7 @@ class Settings(BaseSettings):
     db: DatabaseSettings = Field(default_factory=DatabaseSettings)
     audio_merge: AudioMergeSettings = Field(default_factory=AudioMergeSettings)
     suno: SunoSettings = Field(default_factory=SunoSettings)
+    acemusic: AceMusicSettings = Field(default_factory=AceMusicSettings)
 
     model_config = SettingsConfigDict(
         env_file=".env",

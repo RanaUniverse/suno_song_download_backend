@@ -16,7 +16,7 @@ from .models import SongInfo
 from app.config import settings
 from .models_hook import HookResponse
 
-from app.constants import UUID_REGEX
+from app.constants import SUNO_UUID_REGEX
 from .models import ArtistInfo
 
 #
@@ -93,7 +93,7 @@ class AudioSongScraper:
         It will specefically check if the song_id is correct
         and then return this or None
         """
-        match = UUID_REGEX.search(value)
+        match = SUNO_UUID_REGEX.search(value)
         return match.group(1) if match else None
 
     def scrape(
