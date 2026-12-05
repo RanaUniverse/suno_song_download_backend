@@ -10,6 +10,9 @@ This will have mainly the song download function
 from app.features.suno_downloader import SunoScraper
 from app.features.suno.models import SongInfo
 
+from app.config import settings
+
+audio_format  = settings.bot.default_song_format
 
 def download_suno_song(
     info: SongInfo,
@@ -22,7 +25,7 @@ def download_suno_song(
         result = scraper.download_song(
             info,
             output_dir=output_dir,
-            audio_format="m4a",  # or "mp3" / "wav"
+            audio_format=audio_format,
         )
         return result.audio_path
 
