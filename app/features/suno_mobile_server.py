@@ -59,6 +59,7 @@ from app.shared.notifier import (
     fire_and_forget,
     notify_download_attempt,
     forward_song_to_group,
+    get_client_ip,
 )
 
 configure_output(sys.stdout)
@@ -480,12 +481,9 @@ def health(
 ):
     if q.visit:
         forwarded = request.headers.get("x-forwarded-for", "")
-        ip = forwarded.split(",")[0].strip() or (
-            request.client.host if request.client else "unknown"
-        )
         log = HealthLog(
             time=int(time.time()),
-            ip=ip,
+            ip=get_client_ip(request),
             method=request.method,
             path=request.url.path,
             query=request.url.query,

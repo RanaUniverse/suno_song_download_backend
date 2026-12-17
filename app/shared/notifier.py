@@ -97,11 +97,13 @@ def build_visit_text(log: HealthLog) -> str:
 
 
 def get_client_ip(request: Request) -> str:
-    # X-Real-IP is set by nginx; without it you only see 127.0.0.1
-    return request.headers.get("x-real-ip") or (
-        request.client.host if request.client else "unknown"
+    h = request.headers
+    return (
+        h.get("cf-connecting-ip")                         # set by Cloudflare (real visitor)
+        or (h.get("x-forwarded-for", "").split(",")[0].strip())
+        or h.get("x-real-ip")
+        or (request.client.host if request.client else "unknown")
     )
-
 
 async def notify_visit(
     full_text: str | None = None,
