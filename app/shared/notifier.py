@@ -99,11 +99,12 @@ def build_visit_text(log: HealthLog) -> str:
 def get_client_ip(request: Request) -> str:
     h = request.headers
     return (
-        h.get("cf-connecting-ip")                         # set by Cloudflare (real visitor)
+        h.get("cf-connecting-ip")  # set by Cloudflare (real visitor)
         or (h.get("x-forwarded-for", "").split(",")[0].strip())
         or h.get("x-real-ip")
         or (request.client.host if request.client else "unknown")
     )
+
 
 async def notify_visit(
     full_text: str | None = None,
