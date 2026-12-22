@@ -1,5 +1,5 @@
 version = 1
-revision = 3
+revision = 5
 requires-python = ">=3.12.12"
 resolution-markers = [
     "python_full_version >= '3.14'",
@@ -1190,6 +1190,18 @@ wheels = [
 ]
 
 [[package]]
+name = "ptb-multibot"
+version = "0.1.4"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "python-telegram-bot" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/7e/9f/f8a2e1a7508c7c3949b7f0a01f81b1dbe8ae0deb58ba75a8bc8dbe30b64b/ptb_multibot-0.1.4.tar.gz", hash = "sha256:cd9f545c04ff81e40ddf48a881bc250b8dce0b5472e0c2efa58e835cc6b94dd2", size = 10075, upload-time = "2026-12-22T09:41:23.212Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/8e/6e/b795d196918a6eeeb4f335cdb6ea57ebf46bfc8e807dfd5009389434e9f1/ptb_multibot-0.1.4-py3-none-any.whl", hash = "sha256:2dc4d7982074c4c6badb57e27a83103e6e95f054c0be5d074980ff5695a34ba2", size = 11704, upload-time = "2026-12-22T09:41:21.552Z" },
+]
+
+[[package]]
 name = "pycparser"
 version = "3.0"
 source = { registry = "https://pypi.org/simple" }
@@ -1390,6 +1402,7 @@ dependencies = [
     { name = "imageio-ffmpeg" },
     { name = "jinja2" },
     { name = "pillow" },
+    { name = "ptb-multibot" },
     { name = "pydantic", extra = ["email"] },
     { name = "pydantic-settings" },
     { name = "python-telegram-bot" },
@@ -1407,6 +1420,7 @@ requires-dist = [
     { name = "imageio-ffmpeg", specifier = ">=0.6.0" },
     { name = "jinja2", specifier = ">=3.1.6" },
     { name = "pillow", specifier = ">=12.3.0" },
+    { name = "ptb-multibot", specifier = ">=0.1.4" },
     { name = "pydantic", extras = ["email"], specifier = ">=2.13.5" },
     { name = "pydantic-settings", specifier = ">=2.15.0" },
     { name = "python-telegram-bot", specifier = ">=22.8" },
