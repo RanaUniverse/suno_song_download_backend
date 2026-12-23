@@ -19,3 +19,6 @@ typescript/
 
 # All this below is for testing some logics in my repo
 z*.py
+
+# here the tokens and important data will be stored by python process
+data
