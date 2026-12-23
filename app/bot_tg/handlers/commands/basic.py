@@ -56,7 +56,9 @@ async def settings_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 
 async def token_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    """Placeholder for managing account tokens linked to the web app."""
+    """
+    Placeholder for managing account tokens linked to the web app.
+    """
     message = update.effective_message
     if not message:
         return
