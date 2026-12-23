@@ -1,22 +1,45 @@
 """
 main.py
 
-# Entry point for cloud deployment (Render, Railway, Hugging Face, etc.)
+
+This is the entrypoint to start the tg bot
 """
 
-import os
-import uvicorn
-from app.features.suno_mobile_server import app  # type: ignore This need for import here
-from app.features.suno_mobile_server import get_local_ip
-from app.config import settings
+import logging
+import asyncio
+import signal
+from app.bot_tg.builder import build_manager
+
+logger = logging.getLogger(__name__)
+
+
+async def run_all() -> None:
+    manager = build_manager()
+    stop = asyncio.Event()
+    stop_reason = "normal exit"
+
+    def request_stop(sig: signal.Signals) -> None:
+        nonlocal stop_reason
+        stop_reason = f"received {sig.name}"
+        stop.set()
+
+    loop = asyncio.get_running_loop()
+    for sig in (signal.SIGINT, signal.SIGTERM):
+        loop.add_signal_handler(sig, request_stop, sig)
+
+    try:
+        await manager.start_all()
+        if manager.running:
+            await stop.wait()
+        else:
+            logger.error("No bot could be started")
+    finally:
+        await manager.stop_all(stop_reason)
+
+
+def main() -> None:
+    asyncio.run(run_all())
 
 
 if __name__ == "__main__":
-    port = int(os.environ.get("PORT", settings.app.port))
-    print(f"📱 Open on phone: http://{get_local_ip()}:{port}")
-    uvicorn.run(
-        "main:app",
-        host="0.0.0.0",
-        port=port,
-        access_log=False,
-    )
+    main()
