@@ -5,23 +5,31 @@ description = "Add your description here"
 readme = "README.md"
 requires-python = ">=3.12.12"
 dependencies = [
-    "beautifulsoup4>=4.15.0",
-    "cryptography>=50.0.2",
-    "fastapi>=0.142.2",
-    "imageio-ffmpeg>=0.6.0",
-    "jinja2>=3.1.6",
-    "pillow>=12.3.0",
-    "pydantic[email]>=2.13.5",
-    "pydantic-settings>=2.15.0",
-    "qrcode>=8.2",
-    "requests>=2.34.2",
-    "uvicorn>=0.54.0",
-    "python-telegram-bot>=22.8",
-    "edge-tts>=7.3.1",
-    "ptb-multibot>=0.1.5",
+  "beautifulsoup4>=4.15.0",
+  "cryptography>=50.0.2",
+  "edge-tts>=7.3.1",
+  "fastapi>=0.142.2",
+  "imageio-ffmpeg>=0.6.0",
+  "jinja2>=3.1.6",
+  "pillow>=12.3.0",
+  "ptb-multibot>=0.1.5",
+  "pydantic-settings>=2.15.0",
+  "pydantic[email]>=2.13.5",
+  "python-telegram-bot>=22.8",
+  "qrcode>=8.2",
+  "requests>=2.34.2",
+  "uvicorn>=0.54.0",
 ]
 
 [dependency-groups]
 dev = [
-    "isort>=9.0.2",
+  "black>=26.12.0",
+  "isort>=9.0.2",
 ]
+
+[tool.black]
+line-length = 88
+
+[tool.isort]
+profile = "black"
+line_length = 88
