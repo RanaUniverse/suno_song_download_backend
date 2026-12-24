@@ -1191,14 +1191,14 @@ wheels = [
 
 [[package]]
 name = "ptb-multibot"
-version = "0.1.4"
+version = "0.1.5"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "python-telegram-bot" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/7e/9f/f8a2e1a7508c7c3949b7f0a01f81b1dbe8ae0deb58ba75a8bc8dbe30b64b/ptb_multibot-0.1.4.tar.gz", hash = "sha256:cd9f545c04ff81e40ddf48a881bc250b8dce0b5472e0c2efa58e835cc6b94dd2", size = 10075, upload-time = "2026-12-22T09:41:23.212Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/7f/51/8589712876b343cb7a2e311f0f119a9999a7ec22c2e29c2ce0b0b33f9c2c/ptb_multibot-0.1.5.tar.gz", hash = "sha256:683e1e64de89b49a28c1d2272ddcb370087ca83e91161f67018cc31301ea415c", size = 10796, upload-time = "2026-12-24T08:47:16.485Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/8e/6e/b795d196918a6eeeb4f335cdb6ea57ebf46bfc8e807dfd5009389434e9f1/ptb_multibot-0.1.4-py3-none-any.whl", hash = "sha256:2dc4d7982074c4c6badb57e27a83103e6e95f054c0be5d074980ff5695a34ba2", size = 11704, upload-time = "2026-12-22T09:41:21.552Z" },
+    { url = "https://files.pythonhosted.org/packages/56/bf/17a0d018bb18b21876cc4363ba2bdb7ae856132f781503ac252a80f3dc5e/ptb_multibot-0.1.5-py3-none-any.whl", hash = "sha256:e323bdff149d35a2a3ee3a3107b248755ae9260f260873d40e9bca0ec49adf21", size = 12302, upload-time = "2026-12-24T08:47:15.28Z" },
 ]
 
 [[package]]
@@ -1420,7 +1420,7 @@ requires-dist = [
     { name = "imageio-ffmpeg", specifier = ">=0.6.0" },
     { name = "jinja2", specifier = ">=3.1.6" },
     { name = "pillow", specifier = ">=12.3.0" },
-    { name = "ptb-multibot", specifier = ">=0.1.4" },
+    { name = "ptb-multibot", specifier = ">=0.1.5" },
     { name = "pydantic", extras = ["email"], specifier = ">=2.13.5" },
     { name = "pydantic-settings", specifier = ">=2.15.0" },
     { name = "python-telegram-bot", specifier = ">=22.8" },
