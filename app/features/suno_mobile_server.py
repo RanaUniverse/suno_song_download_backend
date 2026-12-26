@@ -2,71 +2,54 @@
 suno_downloader.py
 
 # Mobile Web Server for Suno AI Downloader
-# Allows using the application from any mobile phone (Android / iOS) or PC web browser.
-# Supports preview / playback, 320 kbps MP3 download, WAV Lossless, and Track/Vocal Separation.
+## Allows using the application from any mobile phone (Android / iOS) or PC web browser.
+### Supports preview / playback, 320 kbps MP3 download, WAV Lossless, and Track/Vocal Separation.
 
 """
 
 import asyncio
 import os
-import sys
 import socket
-import urllib.parse
+import sys
 import time
-from typing import (
-    Callable,
-    Awaitable,
-    Optional,
-    Annotated,
-)
+import urllib.parse
+from pathlib import Path
+from typing import Annotated, Awaitable, Callable, Optional
+
 import qrcode
 import uvicorn
-from fastapi import (
-    FastAPI,
-    Query,
-    # Request,
-    HTTPException,
-    Request,
+from fastapi import (  # Request,
     BackgroundTasks,
+    FastAPI,
+    HTTPException,
+    Query,
+    Request,
+    Response,
 )
-
-from fastapi import Request, Response
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import (
-    HTMLResponse,
-    FileResponse,
-    JSONResponse,
-)
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
-
 from pydantic import BaseModel, Field
 
+from app.config import get_settings
+
 # Import the audio download and processing engine
-from app.features.suno_downloader import (
-    SunoScraper,
-    configure_output,
-    # sanitize_filename,
-)
-from app.config import settings
+from app.features.suno_downloader import SunoScraper  # sanitize_filename,
+from app.features.suno_downloader import configure_output
+from app.web.cleanup import DOWNLOADS_DIR, touch
+from app.web.lifespan import lifespan
+from app.web.notifier import HealthLog, Notifier, collect_client_info, get_notifier
 
+#
+FILE_TTL: int = 300
+settings = get_settings()
 
-from app.shared.notifier import (
-    notify_visit,
-    HealthLog,
-    build_visit_text,
-    collect_client_info,
-    fire_and_forget,
-    notify_download_attempt,
-    forward_song_to_group,
-    get_client_ip,
-)
 
 configure_output(sys.stdout)
 configure_output(sys.stderr)
 
-app = FastAPI(title="Suno AI Mobile & Web Downloader HQ")
-
+app = FastAPI(title="Suno AI Mobile & Web Downloader HQ", lifespan=lifespan)
 
 # Allow your local VS Code frontend to access the backend API.
 app.add_middleware(
@@ -89,56 +72,6 @@ app.mount(
 )
 
 scraper = SunoScraper()
-DOWNLOADS_DIR = os.path.abspath("downloads")
-os.makedirs(DOWNLOADS_DIR, exist_ok=True)
-
-
-def cleanup_old_files(max_age_seconds: int = 300, max_folder_mb: int = 150):
-    """
-    Removes files from DOWNLOADS_DIR:
-    1. Files older than max_age_seconds (5 minutes / 300s by default).
-    2. If the total folder size exceeds max_folder_mb (150 MB), removes the oldest files
-       until it reaches a safe size (< 80 MB), avoiding exhaustion of Render's 512 MB limit.
-    """
-    try:
-        if not os.path.exists(DOWNLOADS_DIR):
-            return
-        now = time.time()
-        file_list = []
-        total_size = 0
-        for f in os.listdir(DOWNLOADS_DIR):
-            full_path = os.path.join(DOWNLOADS_DIR, f)
-            if os.path.isfile(full_path):
-                try:
-                    stat = os.stat(full_path)
-                    age = now - stat.st_mtime
-                    size = stat.st_size
-                    if age > max_age_seconds:
-                        try:
-                            os.remove(full_path)
-                            continue
-                        except Exception:
-                            pass
-                    file_list.append((stat.st_mtime, size, full_path))
-                    total_size += size
-                except Exception:
-                    pass
-
-        max_bytes = max_folder_mb * 1024 * 1024
-        target_bytes = 80 * 1024 * 1024
-        if total_size > max_bytes:
-            file_list.sort(key=lambda x: x[0])
-            for _, size, path in file_list:
-                try:
-                    if os.path.exists(path):
-                        os.remove(path)
-                        total_size -= size
-                        if total_size <= target_bytes:
-                            break
-                except Exception:
-                    pass
-    except Exception:
-        pass
 
 
 async def delayed_remove_file(file_path: str, delay_sec: int = 300):
@@ -149,19 +82,6 @@ async def delayed_remove_file(file_path: str, delay_sec: int = 300):
             os.remove(file_path)
     except Exception:
         pass
-
-
-@app.on_event("startup")
-async def start_periodic_cleanup():
-    """Cleans old files at startup and runs cleanup every 60 seconds in the background."""
-    cleanup_old_files(max_age_seconds=300)
-
-    async def loop():
-        while True:
-            await asyncio.sleep(60)
-            cleanup_old_files(max_age_seconds=300)
-
-    asyncio.create_task(loop())
 
 
 def get_local_ip() -> str:
@@ -217,6 +137,7 @@ async def api_download(
 ):
     client = collect_client_info(request, req.model_dump(exclude={"url", "format"}))
     url = req.url.strip()
+    notifier = get_notifier(request)
     try:
         if not url:
             raise HTTPException(status_code=400, detail="URL required")
@@ -227,7 +148,11 @@ async def api_download(
                 status_code=400, detail="Format must be m4a, mp3, or wav"
             )
 
-        fire_and_forget(notify_download_attempt(client, url, fmt))
+        notifier.download_requested(
+            client,
+            url,
+            fmt,
+        )
 
         info = await asyncio.to_thread(scraper.scrape_song_info, url)
         res = await asyncio.to_thread(
@@ -269,16 +194,14 @@ async def api_download(
             cover_url = info.image_url
 
         # 3) the song is ready: upload it to the Telegram group
-        fire_and_forget(
-            forward_song_to_group(
-                client,
-                url,
-                res.audio_path,
-                info.title,
-                res.format,
-                duration_formatted,
-                int(info.duration_in_seconds if info.duration_in_seconds else 0),
-            )
+        notifier.song_downloaded(
+            client,
+            url=url,
+            audio_path=Path(res.audio_path),
+            title=info.title,
+            fmt=res.format,
+            duration_text=duration_formatted,
+            duration_seconds=int(info.duration_in_seconds or 0),
         )
 
         # Schedule auto-deletion in 5 minutes (300s) to avoid taking up disk space on the server
@@ -301,10 +224,12 @@ async def api_download(
             "suggested_sample_seconds": suggested_sec,
             "suggested_sample_formatted": suggested_formatted,
         }
+
     except HTTPException:
         raise
 
     except Exception as e:
+        notifier.download_failed(client, url, str(e))
         return JSONResponse(status_code=500, content={"error": str(e)})
 
 
@@ -474,34 +399,20 @@ class VisitQuery(BaseModel):
 
 
 @app.get("/api/health")
-def health(
-    request: Request,
-    background: BackgroundTasks,
-    q: Annotated[VisitQuery, Query()],
-):
+async def health(request: Request, q: Annotated[VisitQuery, Query()]):
     if q.visit:
-        forwarded = request.headers.get("x-forwarded-for", "")
+        client = collect_client_info(request, q.model_dump())
         log = HealthLog(
+            **client.model_dump(),
             time=int(time.time()),
-            ip=get_client_ip(request),
             method=request.method,
             path=request.url.path,
             query=request.url.query,
-            user_agent=request.headers.get("user-agent"),
-            origin=request.headers.get("origin"),
-            referer=request.headers.get("referer"),
-            platform=request.headers.get("sec-ch-ua-platform"),
-            screen=q.screen,
-            viewport=q.viewport,
             dpr=q.dpr,
-            lang=q.lang,
-            tz=q.tz,
         )
-        background.add_task(notify_visit, build_visit_text(log))
+        request.app.state.notifier.visit(log)
 
-    return {
-        "status": "ok",
-    }
+    return {"status": "ok"}
 
 
 def run_server():

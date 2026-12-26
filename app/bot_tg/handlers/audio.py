@@ -5,16 +5,10 @@ This will decide What will happens when user will send a audio
 to the bot will will do what will be by this.
 """
 
-from telegram import (
-    Update,
-)
+import logging
 
+from telegram import Update
 from telegram.ext import ContextTypes
-
-
-from app.config import settings
-from app.shared.logger_related import RanaLogger
-
 
 from ..ui.audio_info import (
     format_audio_info,
@@ -26,7 +20,7 @@ from ..utils import escape_html_or_default
 #
 
 
-SONG_FORWARD_GROUP_ID = settings.bot.song_forward_group_id
+logger = logging.getLogger(__name__)
 
 
 async def audio_handler(
@@ -66,13 +60,11 @@ async def audio_handler(
             text=metadata,
             do_quote=True,
         )
-        RanaLogger.info(
+        logger.info(
             f"Audio metadata sent for chat_id={message.chat_id}, "
             f"file_id={audio.file_id}"
         )
 
     except Exception:
-        RanaLogger.exception(
-            f"Failed to send audio metadata for chat_id={message.chat_id}"
-        )
+        logger.exception(f"Failed to send audio metadata for chat_id={message.chat_id}")
         raise

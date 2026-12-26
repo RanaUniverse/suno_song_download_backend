@@ -5,27 +5,24 @@ This will mainly defines what the start reply need to give to
 the user when user start htis the logic will be here
 """
 
-from telegram import Update, InlineKeyboardMarkup
-from telegram.ext import (
-    ContextTypes,
-)
+import logging
 
+from telegram import InlineKeyboardMarkup, Update
+from telegram.ext import ContextTypes
 
-from app.config import settings
-from app.shared.logger_related import RanaLogger
+from app.bot_tg.utils import get_cfg
 
-
+from ...services.notifications import notify_new_user
+from ...ui.keyboards import generate_dynamic_keyboard
 from ...ui.text_formatter import (
-    get_welcome_message,
+    get_start_message,
     get_telegram_verification_failed_message,
     get_telegram_verification_success_message,
 )
 
-from ...ui.keyboards import generate_dynamic_keyboard
-
-from ...services.notifications import notify_new_user
-
 #
+
+logger = logging.getLogger(__name__)
 
 
 def verify_user_with_payload_value(
@@ -44,16 +41,21 @@ def verify_user_with_payload_value(
         return False
 
 
-async def start_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
+async def start_command(
+    update: Update,
+    context: ContextTypes.DEFAULT_TYPE,
+):
 
     user = update.effective_user
     message = update.effective_message
 
     if not user or not message:
-        RanaLogger.error(
+        logger.error(
             "Could not retrieve effective user , message from update.",
         )
         return
+
+    cfg = get_cfg(context)
 
     payload = context.args[0] if context.args else None
 
@@ -70,16 +72,17 @@ async def start_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await message.reply_text(text=txt)
         return
 
-    txt = get_welcome_message(
+    txt = get_start_message(
+        cfg=cfg,
         full_name=user.full_name,
     )
 
-    buttons = generate_dynamic_keyboard()
+    buttons = generate_dynamic_keyboard(context.bot.username)
     reply_markup = InlineKeyboardMarkup(buttons)
 
-    if settings.bot.start_video_file_id:
+    if cfg.intro_video_file_id:
         await message.reply_video(
-            video=settings.bot.start_video_file_id,
+            video=cfg.intro_video_file_id,
             caption=txt,
             do_quote=True,
             reply_markup=reply_markup,
@@ -92,7 +95,11 @@ async def start_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
             reply_markup=reply_markup,
         )
 
+    # now always on each /start it send as if new user
+    # has came, but here is no way to check if htis isirst
+    # time or not later i will do this #TODO
     await notify_new_user(
         bot=context.bot,
         user=user,
+        chat_id=cfg.song_forward_group_id,
     )

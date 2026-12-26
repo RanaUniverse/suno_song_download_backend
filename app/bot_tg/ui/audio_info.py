@@ -7,9 +7,7 @@ to the users of different audio related thigns?
 
 from datetime import timedelta
 
-
-from telegram import Audio, PhotoSize, Message
-
+from telegram import Audio, Message, PhotoSize
 
 from ..utils import escape_html_or_default
 

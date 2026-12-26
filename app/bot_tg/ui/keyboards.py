@@ -9,21 +9,20 @@ mostly will be created and kept here for easy access
 
 from urllib.parse import quote
 
-
 from telegram import InlineKeyboardButton, InlineKeyboardMarkup
 from telegram.constants import KeyboardButtonStyle
 
-
-from app.config import settings
+from app.config import get_settings
 
 #
 
+settings = get_settings()
 
 RAZORPAY_PROFILE_LINK = settings.external.razorpay_profile_link
 PAYPAL_PROFILE_LINK = settings.external.paypal_profile_link
-MY_WEBSITE_LINK = "https://SunoAisongdownload.online"
+MY_WEBSITE_LINK = settings.app.WEBSITE_URL
 SUNO_SONG_CREATE_LINK = settings.external.suno_song_create_link
-MY_TELEGRAM_CONTACT_LINK = f"https://t.me/{settings.bot.help_account_username}"
+MY_TELEGRAM_CONTACT_LINK = f"https://t.me/{settings.owner_tg_user_id}"
 
 
 UPI_Profile_Button = InlineKeyboardButton(
@@ -43,6 +42,7 @@ Razorpay_Profile_Button = InlineKeyboardButton(
 
 
 def generate_dynamic_keyboard(
+    bot_username: str,
     song_url: str | None = None,
     final_url: str | None = None,
 ) -> list[list[InlineKeyboardButton]]:
@@ -61,6 +61,8 @@ def generate_dynamic_keyboard(
     buttons: list[list[InlineKeyboardButton]] = []
 
     # Row 1: Download original song
+    # TODO Later i will keep a link which will open my website just for direct song
+    # download in chrome browser easily
     buttons.append(
         [
             InlineKeyboardButton(
@@ -91,9 +93,6 @@ def generate_dynamic_keyboard(
 
     # Row 4: Share song
     if song_url:
-        bot_username = (
-            f"@{settings.bot.username.lstrip('@')}" if settings.bot.username else ""
-        )
 
         share_text = (
             f"{bot_username}\n"
@@ -166,11 +165,11 @@ def generate_login_premium_keyboard() -> list[list[InlineKeyboardButton]]:
         [
             InlineKeyboardButton(
                 "🔑 Login",
-                url="https://sunoaisongdownload.online/login",
+                url=f"{settings.app.url_for('/login')}",
             ),
             InlineKeyboardButton(
                 "💎 Buy Premium",
-                url="https://sunoaisongdownload.online/premium",
+                url=f"{settings.app.url_for('/premium')}",
             ),
         ],
         [

@@ -6,7 +6,6 @@ Here i will want to keep some ways of differnet songs model
 
 from typing import Literal
 
-
 from pydantic import BaseModel, Field
 
 #

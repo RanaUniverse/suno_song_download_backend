@@ -1,42 +1,50 @@
 """
 app/bot_tg/services/notifications.py
+
+Messages that a bot sends to its own admin chat
+(new user, song downloaded, merge done, text-to-audio).
+
+Nothing here reads `settings` or `bot_data`. The handler knows which bot
+got the message, so it reads `cfg = get_cfg(context)` and passes down:
+
+    chat_id      -> cfg.notification_chat_id
+    max_preview  -> cfg.max_text_preview_for_audio_creating
+
+`user_name` must already be safe HTML (for example a mention link built
+with escaped text). The bot is expected to use ParseMode.HTML by default.
 """
 
+import logging
 from collections.abc import Awaitable, Callable
 from textwrap import shorten
 
 from telegram import Bot, LinkPreviewOptions, User
 from telegram.error import TelegramError
 
-
-from app.config import settings
 from app.features.suno.models import SongInfo
-from app.shared.logger_related import RanaLogger
-from app.config import settings
 
-from ..utils import escape_html
 from ..ui.text_formatter import generate_song_details_only
+from ..utils import escape_html
 
 #
-MAX_TEXT_PREVIEW = settings.bot.max_text_preview_for_audio_creating
 
-
+logger = logging.getLogger(__name__)
 ChatId = int | str
 
 
 async def _deliver(
     send: Callable[[ChatId], Awaitable[object]],
     event: str,
+    *,
+    chat_id: ChatId | None,
 ) -> bool:
     """
-    Look up the admin chat, run `send(chat_id)`,
-    and handle errors in one place.
+    Run `send(chat_id)` and handle Telegram errors in one place.
+
+    Returns True if the message was sent, otherwise False.
     """
-
-    chat_id = settings.bot.notification_chat_id
-
     if not chat_id:
-        RanaLogger.warning(f"Notification '{event}' skipped: no chat configured.")
+        logger.warning(f"Notification '{event}' skipped: no chat configured.")
         return False
 
     try:
@@ -44,32 +52,38 @@ async def _deliver(
         return True
 
     except TelegramError as e:
-        RanaLogger.warning(f"Notification '{event}' failed: {e}")
+        logger.warning(f"Notification '{event}' failed: {type(e).__name__}: {e}")
         return False
 
 
 async def notify_new_user(
     bot: Bot,
     user: User,
+    *,
+    chat_id: ChatId | None,
 ) -> bool:
-
+    """
+    Tell the admin chat that a new user started this bot.
+    """
     safe_name = escape_html(user.full_name)
+    username = f"@{escape_html(user.username)}" if user.username else "none"
 
     text = (
         "👤 <b>New User Started the Bot</b>\n\n"
-        f"👤 <b>Name:</b>\n"
+        "👤 <b>Name:</b>\n"
         f'<a href="tg://user?id={user.id}">{safe_name}</a>\n'
         f"🆔 <b>User ID:</b> <code>{user.id}</code>\n"
-        f"<b>Username:</b>-> {user.username}"
+        f"<b>Username:</b> {username}"
     )
-    return await _deliver(
-        lambda chat_id: bot.send_message(
-            chat_id=chat_id,
+
+    async def send(target: ChatId) -> None:
+        await bot.send_message(
+            chat_id=target,
             text=text,
             link_preview_options=LinkPreviewOptions(is_disabled=True),
-        ),
-        event="new_user",
-    )
+        )
+
+    return await _deliver(send, "new_user", chat_id=chat_id)
 
 
 async def notify_song_downloaded(
@@ -77,20 +91,28 @@ async def notify_song_downloaded(
     audio_file_id: str,
     user_name: str,
     song: SongInfo,
+    *,
+    chat_id: ChatId | None,
 ) -> bool:
+    """
+    Send a copy of the downloaded song to the admin chat.
+
+    audio_file_id is the Telegram file_id of the audio already sent to
+    the user, so the file is not uploaded again.
+    """
     caption = (
         f"🎵 <b>Song downloaded by:</b> {user_name}\n\n"
         f"{generate_song_details_only(song)}"
     )
 
-    return await _deliver(
-        lambda chat_id: bot.send_audio(
-            chat_id=chat_id,
+    async def send(target: ChatId) -> None:
+        await bot.send_audio(
+            chat_id=target,
             audio=audio_file_id,
             caption=caption,
-        ),
-        "song_downloaded",
-    )
+        )
+
+    return await _deliver(send, "song_downloaded", chat_id=chat_id)
 
 
 async def notify_song_merge_done(
@@ -98,19 +120,25 @@ async def notify_song_merge_done(
     audio_file_id: str,
     user_name: str,
     merged_count: int,
+    *,
+    chat_id: ChatId | None,
 ) -> bool:
+    """
+    Send the merged audio to the admin chat.
+    """
     caption = (
-        "This song has been merged by "
-        f"{user_name} and have been songs count of: {merged_count}"
+        f"🎶 <b>Songs merged by:</b> {user_name}\n"
+        f"<b>Number of songs:</b> {merged_count}"
     )
-    return await _deliver(
-        lambda chat_id: bot.send_audio(
-            chat_id=chat_id,
+
+    async def send(target: ChatId) -> None:
+        await bot.send_audio(
+            chat_id=target,
             audio=audio_file_id,
             caption=caption,
-        ),
-        "merge_done",
-    )
+        )
+
+    return await _deliver(send, "merge_done", chat_id=chat_id)
 
 
 async def notify_text_to_audio_generated(
@@ -118,9 +146,18 @@ async def notify_text_to_audio_generated(
     audio_file_id: str,
     user_name: str,
     source_text: str,
+    *,
+    chat_id: ChatId | None,
+    max_preview: int,
     voice_name: str | None = None,
 ) -> bool:
-    preview = escape_html(shorten(source_text, width=MAX_TEXT_PREVIEW, placeholder="…"))
+    """
+    Send the generated voice to the admin chat, with a short text preview.
+
+    max_preview must be 1 or more. Keep it well below 1024, which is
+    Telegram's limit for a whole caption.
+    """
+    preview = escape_html(shorten(source_text, width=max_preview, placeholder="…"))
     voice_line = (
         f"🎙️ <b>Voice:</b> <code>{escape_html(voice_name)}</code>\n"
         if voice_name
@@ -133,11 +170,7 @@ async def notify_text_to_audio_generated(
         f"📝 <b>Text:</b>\n<i>{preview}</i>"
     )
 
-    return await _deliver(
-        lambda chat_id: bot.send_audio(
-            chat_id=chat_id,
-            audio=audio_file_id,
-            caption=caption,
-        ),
-        event="text_to_audio",
-    )
+    async def send(target: ChatId) -> None:
+        await bot.send_audio(chat_id=target, audio=audio_file_id, caption=caption)
+
+    return await _deliver(send, "text_to_audio", chat_id=chat_id)

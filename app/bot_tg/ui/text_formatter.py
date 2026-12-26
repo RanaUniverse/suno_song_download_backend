@@ -6,113 +6,15 @@ Here different text format will be shown
 
 from html import escape
 
-
-from app.config import settings
+from app.config import BotConfig, get_settings
 from app.features.suno.models import SongInfo
 from app.shared.utils import get_random_demo_songs_links
-
 
 from ..utils import escape_html
 
 #
-
+settings = get_settings()
 SUNO_TARGET_DOMAIN = settings.external.suno_target_domain
-
-
-def get_welcome_message(full_name: str) -> str:
-
-    random_songs = get_random_demo_songs_links(3)
-    links_formatted = "\n".join([f"🎵 <b>{link}</b>" for link in random_songs])
-
-    startup_message = (
-        f"👋 Thanks For Using This Bot <b>{escape_html(full_name)}</b>! 🎉\n\n"
-        "━━━━━━━━━━━━━━━━━━\n"
-        "🔥 <b>WE'RE BACK — BETTER THAN EVER!</b> 🔥\n\n"
-        "⚡ <b>Ultra-Fast Downloads</b>\n"
-        "👑 <b>Premium Users:</b> Ultra-fast downloads in 5 Seconds\n"
-        "🎧 <b>Unlimited Suno Song Downloads</b>\n"
-        "💬 <b>24×7 Customer Support</b>\n"
-        "🎶 <b>Simple, Fast & Easy to Use</b>\n\n"
-        "━━━━━━━━━━━━━━━━━━\n"
-        "✅ <b>Already have a Suno link?</b>\n"
-        "Just send song link & You will see the Surprise\n"
-        "🤔 <b>Don't have a song link?</b>\n"
-        "No worries! 😎 Copy any demo song link below and send it "
-        "to the bot to start your download! 👇\n\n"
-        f"{links_formatted}\n\n"
-        "🔥 Join Our Channel: @HindiDJSong\n\n"
-        "📥 <b>HOW TO DOWNLOAD A SONG?</b>\n"
-        "🚀 <b>SEND A SUNO LINK NOW AND LET THE MUSIC PLAY!</b> 🎧✨\n"
-        f"Visit Our Website: {settings.app.SONG_DOWNLOAD_WEBSITE}\n"
-        "<b>Watch This Video Below For More Information 👇👇👇</b>"
-    )
-
-    return startup_message
-
-
-WEBSITE = settings.app.SONG_DOWNLOAD_WEBSITE
-
-help_text = (
-    "🤖 <b>Help Center</b>\n"
-    "<i>Suno Song Downloader</i>\n\n"
-    "━━━━━━━━━━━━━━━━━━\n"
-    "📥 <b>How to download a song</b>\n"
-    "1️⃣ Open your song on Suno and copy the link\n"
-    f"     (or get it from <b>{WEBSITE}</b>)\n"
-    "2️⃣ Paste the link here in the chat\n"
-    "3️⃣ Wait a few seconds, and your song is ready! ✨\n\n"
-    "━━━━━━━━━━━━━━━━━━\n"
-    "📌 <b>Commands</b>\n"
-    "/start - Start the bot\n"
-    "/help - Show this help\n"
-    "/about - About this bot\n"
-    "/settings - Your preferences\n"
-    "/token - Link your web account\n\n"
-    "━━━━━━━━━━━━━━━━━━\n"
-    "❓ <b>Not working?</b>\n"
-    "• Make sure the link is a valid Suno song link\n"
-    "• Send only one link at a time\n"
-    "• Try again after a minute\n\n"
-    "💬 Still stuck? Contact support: @HindiDJSong"
-)
-
-about_text = (
-    "ℹ️ <b>About This Bot</b> 🎶\n\n"
-    "Download your <b>Suno AI songs</b> quickly and easily, "
-    "right inside Telegram.\n\n"
-    "━━━━━━━━━━━━━━━━━━\n"
-    "✨ <b>Features</b>\n"
-    "⚡ Fast downloads\n"
-    "🎧 Simple: just send a link\n"
-    "👑 Premium: ultra-fast downloads\n"
-    "💬 24×7 support\n\n"
-    "━━━━━━━━━━━━━━━━━━\n"
-    "🛠 <b>Built with</b>\n"
-    "Python 🐍 • python-telegram-bot • Linux 🐧\n\n"
-    f"🌐 Website: <b>{WEBSITE}</b>\n"
-    "📢 Channel: @HindiDJSong"
-)
-
-settings_text = (
-    "⚙️ <b>Settings</b>\n\n"
-    "Soon you will be able to change:\n"
-    "🎵 Audio quality and format\n"
-    "🔔 Notification alerts\n"
-    "📥 Download preferences\n\n"
-    "━━━━━━━━━━━━━━━━━━\n"
-    "🚧 <i>Coming soon! We are connecting the bot with the web app.</i>\n"
-    "Stay tuned 🚀"
-)
-
-token_text = (
-    "🔑 <b>Account Token</b>\n\n"
-    f"Link your Telegram with your account on <b>{WEBSITE}</b>.\n\n"
-    "📌 <b>How it will work</b>\n"
-    "1️⃣ Generate your token on the website\n"
-    "2️⃣ Send it here in the bot\n"
-    "3️⃣ Your downloads will sync with your web account 🌐\n\n"
-    "🚧 <i>Coming soon!</i>"
-)
 
 
 def get_telegram_verification_success_message() -> str:
@@ -140,9 +42,6 @@ def get_telegram_verification_failed_message() -> str:
         "connection link.\n\n"
         "🆘 If you believe this is a mistake, please contact support."
     )
-
-
-
 
 
 def generate_song_details_only(
@@ -178,9 +77,6 @@ def generate_song_details_only(
     return song_details
 
 
-
-
-
 def generate_successful_song_caption(
     song_info: SongInfo,
     star_cost: int | None = None,
@@ -214,7 +110,6 @@ def generate_successful_song_caption(
     )
 
     return caption
-
 
 
 def generate_non_suno_link_received_text(
@@ -325,3 +220,135 @@ def get_not_logged_in_message() -> str:
 
 def get_downloads_count_message(count: int) -> str:
     return f"🎵 You have {count} downloaded songs in your account."
+
+
+def get_help_message(cfg: BotConfig) -> str:
+    """
+    The bot's own help message if set, else the default one.
+    """
+
+    if cfg.help_message:
+        return cfg.help_message
+
+    website = settings.app.WEBSITE_URL
+
+    text = (
+        "🤖 <b>Help Center</b>\n"
+        "<i>Suno Song Downloader</i>\n\n"
+        "━━━━━━━━━━━━━━━━━━\n"
+        "📥 <b>How to download a song</b>\n"
+        "1️⃣ Open your song on Suno and copy the link\n"
+        f"     (or get it from <b>{website}</b>)\n"
+        "2️⃣ Paste the link here in the chat\n"
+        "3️⃣ Wait a few seconds, and your song is ready! ✨\n\n"
+        "━━━━━━━━━━━━━━━━━━\n"
+        "📌 <b>Commands</b>\n"
+        "/start - Start the bot\n"
+        "/help - Show this help\n"
+        "/about - About this bot\n"
+        "/settings - Your preferences\n"
+        "/token - Link your web account\n\n"
+        "━━━━━━━━━━━━━━━━━━\n"
+        "❓ <b>Not working?</b>\n"
+        "• Make sure the link is a valid Suno song link\n"
+        "• Send only one link at a time\n"
+        "• Try again after a minute"
+    )
+
+    if cfg.help_account_username:
+        username = cfg.help_account_username.removeprefix("@")
+        text += f"\n\n💬 Still stuck? Contact support: @{username}"
+
+    return text
+
+
+def get_start_message(cfg: BotConfig, full_name: str) -> str:
+    """
+    The bot's own start message if set, else the default one.
+    """
+    name = escape_html(full_name)
+
+    if cfg.start_message:
+        return cfg.start_message.replace("{name}", name)
+
+    links = "\n".join(f"🎵 <b>{link}</b>" for link in get_random_demo_songs_links(3))
+
+    text = (
+        f"👋 Thanks For Using This Bot <b>{name}</b>! 🎉\n\n"
+        "━━━━━━━━━━━━━━━━━━\n"
+        "🔥 <b>WE'RE BACK — BETTER THAN EVER!</b> 🔥\n\n"
+        "⚡ <b>Ultra-Fast Downloads</b>\n"
+        "👑 <b>Premium Users:</b> Ultra-fast downloads in 5 Seconds\n"
+        "🎧 <b>Unlimited Suno Song Downloads</b>\n"
+        "💬 <b>24×7 Customer Support</b>\n"
+        "🎶 <b>Simple, Fast & Easy to Use</b>\n\n"
+        "━━━━━━━━━━━━━━━━━━\n"
+        "✅ <b>Already have a Suno link?</b>\n"
+        "Just send song link & You will see the Surprise\n"
+        "🤔 <b>Don't have a song link?</b>\n"
+        "No worries! 😎 Copy any demo song link below and send it "
+        "to the bot to start your download! 👇\n\n"
+        f"{links}\n\n"
+        "🚀 <b>SEND A SUNO LINK NOW AND LET THE MUSIC PLAY!</b> 🎧✨\n"
+        f"Visit Our Website: {settings.app.WEBSITE_URL}"
+    )
+
+    if cfg.updates_channel:
+        text += f"\n🔥 Join Our Channel: {cfg.updates_channel.html_link}"
+
+    if cfg.intro_video_file_id:
+        text += "\n<b>Watch This Video Below For More Information 👇👇👇</b>"
+
+    return text
+
+
+def get_about_message(cfg: BotConfig) -> str:
+    text = (
+        "ℹ️ <b>About This Bot</b> 🎶\n\n"
+        "Download your <b>Suno AI songs</b> quickly and easily, "
+        "right inside Telegram.\n\n"
+        "━━━━━━━━━━━━━━━━━━\n"
+        "✨ <b>Features</b>\n"
+        "⚡ Fast downloads\n"
+        "🎧 Simple: just send a link\n"
+        "👑 Premium: ultra-fast downloads\n"
+        "💬 24×7 support\n\n"
+        "━━━━━━━━━━━━━━━━━━\n"
+        "🛠 <b>Built with</b>\n"
+        "Python 🐍 • python-telegram-bot • Linux 🐧\n\n"
+        f"🌐 Website: <b>{settings.app.WEBSITE_URL}</b>"
+    )
+
+    if cfg.updates_channel:
+        text += f"\n📢 Channel: {cfg.updates_channel.html_link}"
+
+    return text
+
+
+def get_token_message() -> str:
+    return (
+        "🔑 <b>Account Token</b>\n\n"
+        "Link your Telegram with your account on "
+        f"<b>{settings.app.WEBSITE_URL}</b>.\n\n"
+        "📌 <b>How it will work</b>\n"
+        "1️⃣ Generate your token on the website\n"
+        "2️⃣ Send it here in the bot\n"
+        "3️⃣ Your downloads will sync with your web account 🌐\n\n"
+        "🚧 <i>Coming soon!</i>"
+    )
+
+
+settings_text = (
+    "⚙️ <b>Settings</b>\n\n"
+    "Soon you will be able to change:\n"
+    "🎵 Audio quality and format\n"
+    "🔔 Notification alerts\n"
+    "📥 Download preferences\n\n"
+    "━━━━━━━━━━━━━━━━━━\n"
+    "🚧 <i>Coming soon! We are connecting the bot with the web app.</i>\n"
+    "Stay tuned 🚀"
+)
+
+
+def get_settings_message() -> str:
+    return settings_text

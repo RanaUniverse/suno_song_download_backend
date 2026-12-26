@@ -5,22 +5,41 @@ Here i will keep the config related things of different useful
 private and useful data
 """
 
+import html
+import logging
+import re
 from functools import lru_cache
 from pathlib import Path
-from typing import Literal
+from typing import Any, Literal, TypeGuard
+from urllib.parse import urlsplit
 
-from pydantic import (
-    # AnyHttpUrl,
+
+from pydantic import (  # AnyHttpUrl,
     BaseModel,
+    ConfigDict,
     EmailStr,
     Field,
     SecretStr,
+    field_validator,
+    model_validator,
 )
-
 from pydantic_settings import (
     BaseSettings,
+    PydanticBaseSettingsSource,
     SettingsConfigDict,
+    TomlConfigSettingsSource,
 )
+
+#
+
+logger = logging.getLogger(__name__)
+BotName = str
+BotToken = str
+
+
+NAME_RE = re.compile(r"[a-z0-9_]{1,32}")
+TOKEN_PREFIX = "tokens_"  # lowercase: pydantic lowercases the .env keys
+
 
 SUPPORTED_AUDIO_FORMAT = ("m4a", "mp3", "wav")
 AudioFormat = Literal[
@@ -35,16 +54,37 @@ ThumbnailMode = Literal[
 ]
 
 
+def _is_dict(value: object) -> TypeGuard[dict[str, Any]]:
+    """True if value is a dict (our config dicts always have str keys)."""
+    return isinstance(value, dict)
+
+
+def _deep_merge(base: dict[str, Any], over: dict[str, Any]) -> dict[str, Any]:
+    out = dict(base)
+    for key, value in over.items():
+        current = out.get(key)
+        if _is_dict(value) and _is_dict(current):
+            out[key] = _deep_merge(current, value)
+        else:
+            out[key] = value
+    return out
+
+
 class WebAppSettings(BaseModel):
     """
     Here i will keep flask/fastapi
     app related things to run
     """
 
+    DEV_FRONTEND_PORTS: list[int] = Field(
+        default=[3000, 5500],
+        description="in locally the frontend app is running in any of those ports",
+    )
+
     host: str = "0.0.0.0"
-    port: int = 9999
+    port: int = Field(default=9999, ge=1, le=65535)
     debug: bool = False
-    secret_key: SecretStr
+    secret_key: SecretStr = Field(min_length=32)
     login_backend: Literal[
         "SQLMODEL",
         "MONGODB",
@@ -53,18 +93,29 @@ class WebAppSettings(BaseModel):
     validation_mode: Literal[
         "DEVELOPMENT",
         "PRODUCTION",
-    ] = "DEVELOPMENT"
+    ] = "PRODUCTION"  # Only this two supports now
 
-    SONG_DOWNLOAD_WEBSITE: str = "https://SunoAisongDownload.online"
+    WEBSITE_URL: str = "https://SunoAisongDownload.online"
 
-    ALLOWED_ORIGINS: list[str] = [
-        "http://localhost:5500",
-        "http://127.0.0.1:5500",
-        "http://localhost:3000",
-        "https://SunoAisongDownload.online",
-        "https://sunoaisongdownload.online",
-        "https://www.sunoaisongdownload.online",
-    ]
+    def url_for(self, path: str) -> str:
+        """It will build the final url with the path keeping at last"""
+        return f"{self.WEBSITE_URL.rstrip('/')}/{path.lstrip('/')}"
+
+    @property
+    def ALLOWED_ORIGINS(self) -> list[str]:
+        if self.validation_mode == "DEVELOPMENT":
+            return [
+                f"http://{host}:{port}"
+                for host in ("localhost", "127.0.0.1")
+                for port in self.DEV_FRONTEND_PORTS
+            ]
+
+        url = urlsplit(self.WEBSITE_URL)
+        domain = url.netloc.lower().removeprefix("www.")
+        return [
+            f"{url.scheme}://{domain}",
+            f"{url.scheme}://www.{domain}",
+        ]
 
 
 class MailAddressSettings(BaseModel):
@@ -74,7 +125,7 @@ class MailAddressSettings(BaseModel):
     """
 
     # This from email should be match in the coresponding provider
-    from_email_default: EmailStr
+    from_email_default: EmailStr | None = None  # TODO
 
     reply_to_default: EmailStr | None = Field(default=None, repr=False)
 
@@ -101,7 +152,7 @@ class MailSettings(BaseModel):
         "starttls",
     ]
 
-    address: MailAddressSettings
+    address: MailAddressSettings = Field(default_factory=MailAddressSettings)
 
 
 class OTPSettings(BaseModel):
@@ -210,115 +261,6 @@ class LocalBotApiSettings(BaseModel):
         "Bot API server (same machine, or a shared volume at the same path).",
     )
 
-    @property
-    def base_url(self) -> str:
-        return f"{self.server_url.rstrip('/')}/bot"
-
-    @property
-    def base_file_url(self) -> str:
-        return f"{self.server_url.rstrip('/')}/file/bot"
-
-
-class BotSettings(BaseModel):
-    """
-    Bot Configuration Settings will be here defines the values
-    for the bot to run there
-    """
-
-    token: SecretStr
-    local_api: LocalBotApiSettings = Field(
-        default_factory=LocalBotApiSettings,
-    )
-    username: str | None = Field(
-        default=None,
-        description="If I want to specefy the username of the bot i "
-        "will write without the @ symbol",
-    )
-    admin_chat_id: int | None = Field(
-        default=None,
-        description="This is the chat id of the admin where some notifications "
-        "will send at bot start and so on",
-    )
-
-    startup_notify_enabled: bool = Field(
-        default=True,
-    )
-
-    start_image_file_id: str | None = Field(
-        default=None,
-        description="I want to shows user a basic startup message on "
-        "/start the file id will be here, if not given i need to setup "
-        "the not sending the image",
-    )
-    start_video_file_id: str | None = Field(
-        default=None,
-        description="A sample video to shows user hot to use",
-    )
-    song_forward_group_id: int | None = Field(
-        default=-1004300343847,
-        description="if there is group id then i will forword the thigns "
-        "to this group",
-    )
-    help_account_username: str
-
-    notification_chat_id: int | None = None
-    send_song_photo: bool = Field(
-        default=True,
-        description="It will decide if song photo will send to the user at first or not?",
-    )
-
-    default_song_format: AudioFormat = Field(
-        default="m4a",
-        description="The format of song my bot will send to user is this",
-    )
-
-    instant_song_send: bool = Field(
-        default=True,
-        description=(
-            "By this my backend will check if to download "
-            "the song instantly after a user send a link to download a song."
-        ),
-    )
-
-    health_check_notify_enabled: bool = Field(
-        default=True,
-        description="Send Telegram notifications when the health endpoint is accessed.",
-    )
-    health_check_notify_chat_id: int | None = Field(
-        default=8176162859,
-        description="This say where the response should to send ",
-    )
-    web_download_notify_enabled: bool = Field(
-        default=True,
-        description="Alert the admin chat and upload songs to song_forward_group_id "
-        "when someone downloads through the website.",
-    )
-
-    audio_thumbnail_mode: ThumbnailMode = Field(
-        default="song",
-        description=(
-            "Thumbnail mode for audio sent through Telegram: "
-            "'song' uses the song's thumbnail, "
-            "'brand' uses the bot's brand logo, "
-            "'none' sends no custom thumbnail."
-        ),
-    )
-
-    audio_thumbnail_brand_path: Path = Field(
-        # default=Path("static/RanaUniverseLogoForThumbnailTelegramBot.png"),
-        description=(
-            "Filesystem path to the brand logo used as an "
-            "audio thumbnail when audio_thumbnail_mode='brand'."
-        ),
-    )
-    show_song_caption: bool = Field(
-        default=True,
-        description="If it will shows song caption or not will be useful "
-        "for custom bot of other user so that they will not have problem",
-    )
-    max_tts_chars: int = 3000
-    max_text_preview_for_audio_creating: int = 100
-
 
 class SongSettings(BaseModel):
     duration_threshold_seconds: int = Field(
@@ -364,6 +306,7 @@ class AudioMergeSettings(BaseModel):
         default=Path("downloads/merge_audio"),
         description="Directory used to store temporary merge files.",
     )
+
     inform_each_audio_received: bool = Field(
         default=True,
         description="it wil say if on merge songs case it will send the song "
@@ -372,8 +315,9 @@ class AudioMergeSettings(BaseModel):
 
 
 class PathSettings(BaseModel):
-    log_filename: str = "LogFile.log"
     data_foldername: str = "data"
+    log_filename: str = "LogFile.log"
+    auto_download_dir: Path = Path("downloads/auto_download")
 
 
 class ExternalSettings(BaseModel):
@@ -441,6 +385,104 @@ class SunoSettings(BaseModel):
         }
 
 
+class ChannelConfig(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    chat_id: int  # -100..., used by the bot
+    username: str | None = None  # public channel, with or without @
+    invite_link: str | None = None  # private channel
+    title: str = "Our Channel"  # shown if there is no username
+
+    @model_validator(mode="after")
+    def check_link(self) -> "ChannelConfig":
+        if self.username:
+            self.username = self.username.removeprefix("@")
+        if not (self.username or self.invite_link):
+            raise ValueError("Channel needs a username or an invite_link")
+        return self
+
+    @property
+    def url(self) -> str:
+        if self.username:
+            return f"https://t.me/{self.username}"
+        return self.invite_link or ""
+
+    @property
+    def label(self) -> str:
+        return f"@{self.username}" if self.username else self.title
+
+    @property
+    def html_link(self) -> str:
+        return f'<a href="{html.escape(self.url)}">{html.escape(self.label)}</a>'
+
+
+class BotConfig(BaseModel):
+    """Settings of one bot. NO token here."""
+
+    start_message: str | None = None
+    help_message: str | None = None
+
+    demo_image_file_id: str | None = None
+    demo_video_file_id: str | None = None
+    demo_logo_file_id: str | None = None
+
+    intro_video_file_id: str | None = None
+    intro_image_file_id: str | None = None
+
+    help_account_username: str | None = None
+    song_forward_group_id: int | None = None
+    notification_group_id: int | None = song_forward_group_id # for now only
+
+    updates_channel: ChannelConfig | None = None  # replaces channel_username
+    require_channel_join: bool = False
+
+    send_song_photo: bool = Field(
+        default=True,
+        description="It send the photo of the song",
+    )
+    default_song_format: AudioFormat = "m4a"
+    instant_song_send: bool = True
+    audio_thumbnail_mode: ThumbnailMode = Field(
+        default="brand",
+        description=(
+            "Thumbnail mode for audio sent through Telegram: "
+            "'song' uses the song's thumbnail, "
+            "'brand' uses the bot's brand logo, "
+            "'none' sends no custom thumbnail."
+        ),
+    )
+    audio_thumbnail_brand_path: Path = Path(
+        "static/RanaUniverseLogoForThumbnailTelegramBot.png"
+    )
+    audio_thumbnail_browser_path: Path = Path("static/BrowserLogoForThumbnail.jpg")
+    show_song_caption: bool = Field(
+        default=True,
+        description="If i want to shows some informaiton with "
+        "the song i will use htis else mostly for "
+        "the primium bot i will not send any information",
+    )
+
+    max_tts_chars: int = 3000
+    max_text_preview_for_audio_creating: int = 100
+
+    local_api: LocalBotApiSettings = Field(default_factory=LocalBotApiSettings)
+
+
+class BotNotifySettings(BaseModel):
+    """Messages the Telegram bots send to the owner."""
+
+    startup_notify_enabled: bool = True
+
+
+class WebNotifySettings(BaseModel):
+    """Alerts the website sends to Telegram."""
+
+    notifier_bot: BotName = "main_bot"
+    health_check_notify_enabled: bool = True
+    health_check_notify_chat_id: int | None = None
+    web_download_notify_enabled: bool = True
+
+
 class Settings(BaseSettings):
     """
     db: DatabaseSettings = DatabaseSettings()
@@ -448,11 +490,26 @@ class Settings(BaseSettings):
     it will make the class instance and use this values there!
     """
 
-    owner_name: str
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        env_file_encoding="utf-8",
+        env_nested_delimiter="__",
+        toml_file="bots.toml",  # new
+        extra="allow",
+        # This need so that extra bot token can be passed
+    )
 
-    bot: BotSettings
+    owner_name: str
+    owner_tg_user_id: int
+
+    bot_defaults: BotConfig = Field(default_factory=BotConfig)
+    bots: dict[BotName, BotConfig] = {}
+
+    bot_notify: BotNotifySettings = Field(default_factory=BotNotifySettings)
+    web_notify: WebNotifySettings = Field(default_factory=WebNotifySettings)
+
     song: SongSettings
-    data_path: PathSettings
+    data_path: PathSettings = Field(default_factory=PathSettings)
     external: ExternalSettings
 
     app: WebAppSettings
@@ -464,12 +521,83 @@ class Settings(BaseSettings):
     suno: SunoSettings = Field(default_factory=SunoSettings)
     acemusic: AceMusicSettings = Field(default_factory=AceMusicSettings)
 
-    model_config = SettingsConfigDict(
-        env_file=".env",
-        env_file_encoding="utf-8",
-        env_nested_delimiter="__",
-        extra="allow",
-    )
+    @classmethod
+    def settings_customise_sources(
+        cls,
+        settings_cls: type[BaseSettings],
+        init_settings: PydanticBaseSettingsSource,
+        env_settings: PydanticBaseSettingsSource,
+        dotenv_settings: PydanticBaseSettingsSource,
+        file_secret_settings: PydanticBaseSettingsSource,
+    ) -> tuple[PydanticBaseSettingsSource, ...]:
+        return (
+            init_settings,
+            dotenv_settings,
+            TomlConfigSettingsSource(settings_cls),
+        )
+
+    @field_validator("bots")
+    @classmethod
+    def check_toml_names(
+        cls,
+        v: dict[BotName, BotConfig],
+    ) -> dict[BotName, BotConfig]:
+        for name in v:
+            if not NAME_RE.fullmatch(name):
+                raise ValueError(f"Bad bot name in toml: {name!r}")
+        return v
+
+    @model_validator(mode="after")
+    def check_env_and_toml(self) -> "Settings":
+        """Warn when a bot in bots.toml has no token in .env."""
+        tokens = self.env_tokens()
+        for name in self.bots:
+            if name not in tokens:
+                logger.warning("Bot %r is in bots.toml but has no token in .env", name)
+        return self
+
+    @model_validator(mode="after")
+    def warn_unknown(self) -> "Settings":
+        """Warn about keys that look like typos."""
+        for key in self.model_extra or {}:
+            if not key.startswith(TOKEN_PREFIX):
+                logger.warning("Unknown setting %r (typo?)", key)
+        return self
+
+    def env_tokens(self) -> dict[BotName, BotToken]:
+        """
+        tokens_support=... in .env  ->  {"support": "..."}
+        """
+        extra = self.model_extra or {}
+        tokens: dict[BotName, BotToken] = {}
+        for key, value in extra.items():
+            if not key.startswith(TOKEN_PREFIX):
+                continue
+            name = key.removeprefix(TOKEN_PREFIX)
+            if not NAME_RE.fullmatch(name):
+                raise ValueError(f"Bad bot name in .env: {key!r}")
+            tokens[name] = str(value)
+        return tokens
+
+    def config_for(self, name: BotName) -> BotConfig:
+        """
+        bot_defaults first, then only the values written in that bot's section.
+        """
+        override = (
+            self.bots[name].model_dump(exclude_unset=True) if name in self.bots else {}
+        )
+        return BotConfig.model_validate(
+            _deep_merge(self.bot_defaults.model_dump(), override)
+        )
+
+    def token_for(self, name: BotName) -> BotToken:
+        try:
+            exist_token = self.env_tokens()[name]
+            return exist_token
+        except KeyError:
+            raise RuntimeError(
+                f"No token for bot {name!r}: add tokens{name} = ... to .env file"
+            ) from None
 
 
 @lru_cache

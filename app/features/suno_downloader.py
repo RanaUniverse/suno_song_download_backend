@@ -7,55 +7,42 @@ suno_downloader.py
 
 """
 
-import os
-from pathlib import Path
-import re
-import sys
-
 # import json
 import base64
 import hashlib
+import logging
+import os
+import re
 import subprocess
+import sys
+from pathlib import Path
 
 # import urllib.parse
-from typing import (
-    Optional,
-    # Dict,
-    Any,
-    Callable,
-    TextIO,
-)
-import requests
-from bs4 import BeautifulSoup
-from cryptography.hazmat.primitives.ciphers import (
-    Cipher,
-    algorithms,
-    modes,
-)
-from cryptography.hazmat.primitives.ciphers.aead import AESGCM
-from cryptography.hazmat.backends import default_backend
-
+from typing import Any, Callable, Optional, TextIO  # Dict,
 
 import imageio_ffmpeg  # type: ignore This was pystub issu
+import requests
+from bs4 import BeautifulSoup
+from cryptography.hazmat.backends import default_backend
+from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
+from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
-
-from app.config import settings
-
+from app.config import SUPPORTED_AUDIO_FORMAT, AudioFormat, settings
 from app.constants import SUNO_UUID_REGEX
 from app.features.suno.models import (
     AudioSampleResult,
     DownloadResult,
     SampleDownloadResult,
-    SongInfo,
     SeparationResult,
+    SongInfo,
 )
-from app.shared.logger_related import RanaLogger
+
 from .suno.models import ResolvedSunoLink
+from .suno.scraper import AudioSongScraper, HookSongScraper
+from .suno.storage import download_cover_image, get_base_name
 
-from .suno.scraper import HookSongScraper, AudioSongScraper
-from .suno.storage import get_base_name, download_cover_image
-from app.config import AudioFormat, SUPPORTED_AUDIO_FORMAT
-
+#
+logger = logging.getLogger(__name__)
 DEFAULT_HEADERS = settings.suno.default_headers
 
 # This below part is for handle different type of text output
@@ -154,11 +141,11 @@ class SunoScraper:
                         )
 
                     else:
-                        RanaLogger.warning(f"Here is somethings wrong no song no hook")
+                        logger.warning(f"Here is somethings wrong no song no hook")
                         return
 
             except Exception as e:
-                RanaLogger.warning(f"{e}")
+                logger.warning(f"{e}")
                 pass
 
         return None
@@ -315,7 +302,7 @@ class SunoScraper:
 
         fmt = audio_format.lower().strip()
         if fmt not in SUPPORTED_AUDIO_FORMAT:
-            RanaLogger.warning(f"Unsupported audio format: {audio_format}")
+            logger.warning(f"Unsupported audio format: {audio_format}")
             return None
 
         if progress_callback:
@@ -367,7 +354,7 @@ class SunoScraper:
             timeout=30,
         )
         if res.status_code != 200:
-            RanaLogger.error(
+            logger.error(
                 f"Error downloading audio stream (HTTP {res.status_code})",
             )
             return None
@@ -474,10 +461,10 @@ class SunoScraper:
         try:
             temp_decrypted.unlink(missing_ok=True)
         except OSError as exc:
-            RanaLogger.warning(f"Could not remove temporary file: {exc}")
+            logger.warning(f"Could not remove temporary file: {exc}")
 
         if conv_res.returncode != 0:
-            RanaLogger.error(f"FFmpeg conversion failed: {conv_res.stderr}")
+            logger.error(f"FFmpeg conversion failed: {conv_res.stderr}")
             return None
             # Fallback: rename the decrypted m4a if ffmpeg fails
             # fallback_m4a = output_audio_path.rsplit(".", 1)[0] + ".m4a"
@@ -1346,9 +1333,10 @@ def launch_gui():
     #TODO For now i will not touch this function
     i want my cli to work first properly then come to check this later
     """
-    import tkinter as tk
-    from tkinter import ttk, messagebox, filedialog
     import threading
+    import tkinter as tk
+    from tkinter import filedialog, messagebox, ttk
+
     from PIL import Image, ImageTk
 
     root = tk.Tk()

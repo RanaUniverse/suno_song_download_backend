@@ -6,18 +6,15 @@ This will handle some basic commands of the bot like
 """
 
 from telegram import Update
+from telegram.ext import ContextTypes
 
-
-from telegram.ext import (
-    ContextTypes,
-)
-
+from app.bot_tg.utils import get_cfg
 
 from ...ui.text_formatter import (
-    about_text,
-    help_text,
-    settings_text,
-    token_text,
+    get_about_message,
+    get_help_message,
+    get_settings_message,
+    get_token_message,
 )
 
 
@@ -30,7 +27,13 @@ async def help_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if not message:
         return
 
-    await message.reply_text(help_text)
+    cfg = get_cfg(context)
+
+    await message.reply_text(
+        get_help_message(
+            cfg,
+        )
+    )
 
 
 async def about_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -41,6 +44,8 @@ async def about_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if not message:
         return
 
+    cfg = get_cfg(context)
+    about_text = get_about_message(cfg)
     await message.reply_text(about_text)
 
 
@@ -51,32 +56,35 @@ async def settings_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
     message = update.effective_message
     if not message:
         return
-
-    await message.reply_text(settings_text)
+    text = get_settings_message()
+    await message.reply_text(text)
 
 
 async def token_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
     """
     Placeholder for managing account tokens linked to the web app.
+
+    This has not made yet i keep for link web and tg
     """
     message = update.effective_message
     if not message:
         return
-
-    await message.reply_text(token_text)
+    text = get_token_message()
+    await message.reply_text(text)
 
 
 async def photo_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
     """
-    Learning how to send photo to user via bot
+    For Now this will send the thumbnail image of the brand
+    which is attached with all the songs base image per bot
     """
     msg = update.effective_message
 
     if not msg:
         return
-
-    b = await msg.reply_photo(
-        # photo="/home/rana/Pictures/linux_logo.png",
-        photo="https://avatars.githubusercontent.com/u/142967497?v=4",
+    cfg = get_cfg(context)
+    brand_thumbnail_path = cfg.audio_thumbnail_brand_path
+    await msg.reply_photo(
+        brand_thumbnail_path,
+        # photo="https://avatars.githubusercontent.com/u/142967497?v=4",
     )
-    print(b)

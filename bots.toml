@@ -1,0 +1,72 @@
+# bots.toml
+
+[bot_defaults]
+help_account_username = "RanaUniverse"
+default_song_format = "m4a"
+audio_thumbnail_mode = "brand"
+audio_thumbnail_brand_path = "static/RanaUniverseLogoForThumbnailTelegramBot.png"
+notification_group_id = -5497379712  # used by all bots
+
+[bot_defaults.local_api]
+enabled = false
+server_url = "http://localhost:8081"
+
+[bot_defaults.updates_channel]
+chat_id = -1001823078670
+username = "HindiDJSong"
+
+[bots.main_bot]
+start_message = ""
+help_message = """
+Send me an audio file and I will help you.
+Use /start to begin again.
+"""
+intro_video_file_id = ""
+
+[bots.supravat]
+start_message = "Hello I am Supravat Bot To Download Songs from Suno🎵"
+default_song_format = "m4a"
+audio_thumbnail_mode = "brand"
+audio_thumbnail_brand_path = "static/SupravatTelegramBotLogoForThumb.png"
+show_song_caption = false
+send_song_photo = false
+help_message = "Pro PLan Activated Supravat"
+
+[bots.bkranjan]
+start_message = "Hello I am BK Ranjan PRO Subscription Bot🎵"
+default_song_format = "mp3"
+audio_thumbnail_mode = "brand"
+audio_thumbnail_brand_path = "static/BkRanjanTelegramBotLogoForThumb.png"
+show_song_caption = false
+help_message = "Pro PLan Activated BK Ranjan"
+
+[bots.usesuno]
+# xxx/
+
+# [bots.new_bot_name]
+# start_message="New Message"
+
+[web_notify]
+notifier_bot = "main_bot"
+health_check_notify_chat_id = -1001111111111
+
+[song]
+cost_applicable = false
+duration_threshold_seconds = 300
+short_cost = 2
+long_cost = 3
+download_automatic = true
+
+[audio_merge]
+enabled = true
+min_files = 2
+max_files = 20
+work_dir = "downloads/merge_audio"
+inform_each_audio_received = false
+
+[external]
+razorpay_profile_link = "https://razorpay.me/@RanaUniverse"
+paypal_profile_link = "https://paypal.me/RanaUniverse321"
+
+[app]
+login_backend = "MEMORY"

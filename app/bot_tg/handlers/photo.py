@@ -7,6 +7,8 @@ What will happens when a photo will received by the bot
 from telegram import Update
 from telegram.ext import ContextTypes
 
+#
+
 
 async def photo_handler(
     update: Update,

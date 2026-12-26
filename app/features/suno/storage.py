@@ -3,18 +3,17 @@ app/features/suno/storage.py
 
 """
 
-from pathlib import Path
+import logging
 import re
-
+from pathlib import Path
 
 import requests
 
-
 from .models import SongInfo
 
-from app.shared.logger_related import RanaLogger
-
 #
+
+logger = logging.getLogger(__name__)
 
 
 def sanitize_filename(name: str) -> str:
@@ -45,13 +44,13 @@ def download_cover_image(
     When i will call this form any session i will use that session.
     """
     if not info.image_url:
-        RanaLogger.warning(
+        logger.warning(
             f"Image link should present for download image, {info.image_url}"
         )
         return None
 
     if not destination_folder:
-        RanaLogger.warning(
+        logger.warning(
             f"Image is not saving due to miss of destination "
             "path of {info.image_url}"
         )
@@ -65,7 +64,7 @@ def download_cover_image(
 
     content_type = response.headers.get("Content-Type", "").lower()
     if not content_type.startswith("image/"):
-        RanaLogger.error(
+        logger.error(
             f"Expected an image response, got "
             f"{content_type or f'unknown content type for {info.image_url}'}"
         )

@@ -5,19 +5,17 @@ app/features/suno/scraper.py
 
 import json
 import re
-import requests
 
+import requests
 from bs4 import BeautifulSoup
 from bs4.element import Tag
+
+from app.config import settings
+from app.constants import SUNO_UUID_REGEX
 from app.features.suno.models import SongInfo
 
-
-from .models import SongInfo
-from app.config import settings
+from .models import ArtistInfo, SongInfo
 from .models_hook import HookResponse
-
-from app.constants import SUNO_UUID_REGEX
-from .models import ArtistInfo
 
 #
 

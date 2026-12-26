@@ -5,7 +5,7 @@ app/features/suno/models_hook.py
 
 from datetime import datetime
 
-from pydantic import BaseModel, Field, AliasChoices
+from pydantic import AliasChoices, BaseModel, Field
 
 
 class ClipMetadata(BaseModel):
@@ -85,7 +85,7 @@ class HookResponse(BaseModel):
     def source_audio_url(self) -> str | None:
         """
         Return the first available audio media URL.
-        
+
         This return the main source audio file which i need to get
         audio as encrypted form
         """

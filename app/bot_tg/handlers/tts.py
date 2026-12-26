@@ -5,45 +5,43 @@ See here i will try to make how to handle the text to speech
 """
 
 import html
+import logging
 
-
-from telegram import Update, InlineKeyboardMarkup
+from telegram import InlineKeyboardMarkup, Update
 from telegram.ext import ContextTypes
 
 from app.features.tts.service import text_to_speech
-from app.shared.logger_related import RanaLogger
-from app.config import settings
-
+from app.config import get_settings
 from ..constants import StickerFileId
 from ..services.notifications import notify_text_to_audio_generated
 from ..services.thumbnail import get_audio_thumbnail
-from ..ui.keyboards import (
-    generate_dynamic_keyboard,
-)
+from ..ui.keyboards import generate_dynamic_keyboard
+from ..utils import get_cfg
 
 #
 
-
-MAX_TTS_CHARS = settings.bot.max_tts_chars
+settings = get_settings()
+logger = logging.getLogger(__name__)
 
 
 async def handle_text_to_voice(
     update: Update,
     context: ContextTypes.DEFAULT_TYPE,
     text: str,
+    max_tts_char: int,
 ):
     message = update.effective_message
     user = update.effective_user
 
     if not message or not user:
-        RanaLogger.warning(
+        logger.warning(
             "Message, user must present on handle text to voice",
         )
         return
 
-    if len(text) > MAX_TTS_CHARS:
+    if len(text) > max_tts_char:
         await message.reply_text(
-            f"Text too long (max {MAX_TTS_CHARS} characters) Use Premium Bot To Make Large 30 Minute Long Songs."
+            f"Text too long (max {max_tts_char} characters) Use Premium Bot To Make Large 30 Minute Long Songs."
         )
         return
 
@@ -71,13 +69,17 @@ async def handle_text_to_voice(
             user_id=user.id,
             voice=voice,
         )
+        cfg = get_cfg(context)
         with open(audio_path, "rb") as f:
-            buttons = generate_dynamic_keyboard("www.sunoaisongdownload.online")
+            buttons = generate_dynamic_keyboard(
+                context.bot.username,
+                settings.app.WEBSITE_URL,
+            )
             send_audio = await message.reply_audio(
                 reply_markup=InlineKeyboardMarkup(buttons),
                 audio=f,
                 do_quote=True,
-                thumbnail=get_audio_thumbnail(),
+                thumbnail=get_audio_thumbnail(cfg),
             )
             if send_audio:
                 user_mention = (
@@ -92,7 +94,7 @@ async def handle_text_to_voice(
                 )
 
     except Exception as e:
-        RanaLogger.error(f"TTS failed for {user.id}: {e}")
+        logger.error(f"TTS failed for {user.id}: {e}")
         await message.reply_text(
             "❌ Couldn't generate the Song. Please try again or contact Admin."
         )

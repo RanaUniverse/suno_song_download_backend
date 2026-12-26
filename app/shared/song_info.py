@@ -6,7 +6,6 @@ then use htis in different places
 """
 
 from app.config import settings
-
 from app.features.suno.models import SongInfo
 
 #

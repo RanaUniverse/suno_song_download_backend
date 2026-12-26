@@ -7,16 +7,21 @@ of this suno maybe i think like this
 This will have mainly the song download function
 """
 
-from app.features.suno_downloader import SunoScraper
+import logging
+
+from app.config import AudioFormat
 from app.features.suno.models import SongInfo
+from app.features.suno_downloader import SunoScraper
 
-from app.config import settings
+#
 
-audio_format  = settings.bot.default_song_format
+logger = logging.getLogger(__name__)
+
 
 def download_suno_song(
     info: SongInfo,
     # song_link: str,
+    audio_format: AudioFormat,
     output_dir: str = "downloads",
 ) -> str | None:
     scraper = SunoScraper()
@@ -30,4 +35,5 @@ def download_suno_song(
         return result.audio_path
 
     except Exception:
+        logger.exception("Suno Download Failed")
         return None

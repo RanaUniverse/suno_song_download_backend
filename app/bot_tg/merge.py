@@ -15,21 +15,23 @@ or duration == 0) is rejected with a quoted reply.
 """
 
 import asyncio
-from collections.abc import Awaitable, Callable
-from dataclasses import dataclass
-from datetime import timedelta, datetime
 import html
-from pathlib import Path
+import logging
 import re
 import shutil
-
+from collections.abc import Awaitable, Callable
+from dataclasses import dataclass
+from datetime import datetime, timedelta
+from pathlib import Path
+from app.bot_tg.utils import get_cfg
+import imageio_ffmpeg  # type: ignore
 from telegram import (
     Audio,
     Bot,
-    Message,
-    Update,
     InlineKeyboardButton,
     InlineKeyboardMarkup,
+    Message,
+    Update,
 )
 from telegram.error import BadRequest
 from telegram.ext import (
@@ -41,22 +43,15 @@ from telegram.ext import (
     filters,
 )
 
-
-import imageio_ffmpeg  # type: ignore
-
-
 from app.bot_tg.constants import StickerFileId
 from app.config import settings
-from app.shared.logger_related import RanaLogger
-
 
 from .services.notifications import notify_song_merge_done
-
-from .ui.audio_info import format_duration
 from .services.thumbnail import get_audio_thumbnail
+from .ui.audio_info import format_duration
 
 #
-
+logger = logging.getLogger(__name__)
 FFMPEG_EXE: str = imageio_ffmpeg.get_ffmpeg_exe()
 
 COLLECTING = 0
@@ -179,7 +174,7 @@ async def safe_edit(message: Message, text: str) -> None:
         await message.edit_text(text)
     except BadRequest as error:
         if "not modified" not in str(error).lower():
-            RanaLogger.info(f"merge: edit_text failed: {error}")
+            logger.info(f"merge: edit_text failed: {error}")
 
 
 # ---------------------------------------------------------------------------
@@ -349,7 +344,7 @@ async def delete_merge_messages(
                 message_id=message_id,
             )
         except Exception as error:
-            RanaLogger.info(
+            logger.info(
                 f"merge: could not delete message "
                 f"{message_id} in chat {chat_id}: {error}"
             )
@@ -365,7 +360,7 @@ async def merge_now(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
         return ConversationHandler.END
 
     if context.user_data is None:
-        RanaLogger.warning("i think the context.userdata will be a value")
+        logger.warning("i think the context.userdata will be a value")
         return ConversationHandler.END
 
     files = list(get_files(context))  # snapshot
@@ -377,7 +372,7 @@ async def merge_now(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
         #     try:
         #         await query.message.delete()
         #     except BadRequest as error:
-        #         RanaLogger.info(
+        #         logger.info(
         #             f"merge: could not delete button message: {error}"
         #         )
 
@@ -421,7 +416,7 @@ async def merge_now(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
             "This will take a little time, please wait.\n\n"
         )
         if context.user_data is None:
-            RanaLogger.warning("This time the context.userdata should exists")
+            logger.warning("This time the context.userdata should exists")
             return
 
         if settings.audio_merge.inform_each_audio_received:
@@ -451,7 +446,7 @@ async def merge_now(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
         )
         merged_seconds = await probe_duration(output_path)
     except Exception:
-        RanaLogger.exception(f"merge failed for chat_id={message.chat_id}")
+        logger.exception(f"merge failed for chat_id={message.chat_id}")
         await safe_edit(
             status,
             "❌ <b>Merge failed.</b>\nSomething went wrong, please try again.",
@@ -477,9 +472,9 @@ async def merge_now(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
     )
     await loading_sticker.delete()
     light_sticker = await message.reply_sticker(StickerFileId.LIGHTNING)
-
+    cfg = get_cfg(context)
     with output_path.open("rb") as f:
-        thumbnail_path = get_audio_thumbnail()
+        thumbnail_path = get_audio_thumbnail(cfg)
         thumbnail = thumbnail_path.read_bytes() if thumbnail_path else None
         audio_msg = await message.reply_audio(
             audio=f,
@@ -500,7 +495,7 @@ async def merge_now(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
                 bot=context.bot,
                 audio_file_id=audio_msg.audio.file_id,
                 user_name=f"{user_mention}",
-                merged_count=total_count,
+                merged_count=total_count,chat_id=cfg.song_forward_group_id,
             )
 
     await light_sticker.delete()

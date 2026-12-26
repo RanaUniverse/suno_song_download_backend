@@ -5,7 +5,6 @@ Validated data models shared by the Suno feature.
 from dataclasses import dataclass
 from typing import Literal
 
-
 from pydantic import BaseModel, Field
 
 #
@@ -86,6 +85,7 @@ class ResolvedSunoLink(BaseModel):
     """
     This say if the link belongs to song or hook
     """
+
     type: Literal["song", "hook"]
     content_id: str = Field(
         description="The large uuid like thing is content id",

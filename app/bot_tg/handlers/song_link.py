@@ -7,77 +7,55 @@ the thigns will decide here what to do!
 
 import asyncio
 import html
+import logging
 from pathlib import Path
 
+from telegram import InlineKeyboardMarkup, Update
+from telegram.constants import ChatAction
+from telegram.error import BadRequest, TelegramError
+from telegram.ext import ContextTypes
 
-from telegram import (
-    Update,
-    InlineKeyboardMarkup,
-)
-from telegram.constants import (
-    ChatAction,
-)
-from telegram.error import (
-    BadRequest,
-    TelegramError,
-)
-
-from telegram.ext import (
-    ContextTypes,
-)
-
-from app.config import settings
-from app.shared.logger_related import RanaLogger
-
-
-from app.features.suno_downloader import SunoScraper
+from app.config import AudioFormat, get_settings
+from app.features.acemusic_downloader import AceSongScraper, DownloadedSong
 from app.features.suno.models import SongInfo
-from app.shared.song_info import (
-    calculate_song_cost,
-)
+from app.features.suno.service import download_suno_song
+from app.features.suno_downloader import SunoScraper
+from app.shared.song_info import calculate_song_cost
 
+from ..constants import StickerFileId
+from ..services.notifications import notify_song_downloaded
+from ..services.thumbnail import get_audio_thumbnail
+from ..ui.keyboards import generate_dynamic_keyboard
 from ..ui.text_formatter import (
     generate_successful_song_caption,
     generate_wrong_suno_link_received_text,
 )
-
-from ..ui.keyboards import (
-    generate_dynamic_keyboard,
-)
-
-from ..constants import StickerFileId
-
-
-from app.config import settings
-
-from app.features.suno.service import download_suno_song
-
-
-from ..services.notifications import notify_song_downloaded
-from ..services.thumbnail import get_audio_thumbnail
-from app.features.acemusic_downloader import AceSongScraper, DownloadedSong
+from ..utils import get_cfg
 
 #
 
+logger = logging.getLogger(__name__)
+settings = get_settings()
 
 async def handle_suno_song_link(
     update: Update,
     context: ContextTypes.DEFAULT_TYPE,
     final_song_url: str,
+    song_format: AudioFormat,
 ):
     """
     This function is called by another Update function there not directly
+    general handler will call this if need
     """
 
     message = update.effective_message
-    chat = update.effective_chat
     user = update.effective_user
-    if not message or not chat or not user:
-        RanaLogger.warning(
-            "msg,chat,user must present in call song link from message",
+    if not message or not user:
+        logger.warning(
+            "msg, user must present in call song link from message",
         )
         return
-
+    cfg = get_cfg(context)
     fetch_task = asyncio.create_task(
         asyncio.to_thread(
             SunoScraper().scrape_song_info,
@@ -93,7 +71,7 @@ async def handle_suno_song_link(
         song_data: SongInfo = await fetch_task
 
     except Exception as e:
-        RanaLogger.error(f"Error scraping song: {e}")
+        logger.error(f"Error scraping song: {e}")
         await lightning_sticker.delete()
         await message.reply_text(
             f"Timeout To Get The song\n" + generate_wrong_suno_link_received_text(),
@@ -101,8 +79,8 @@ async def handle_suno_song_link(
         )
         return
 
-    RanaLogger.info(
-        f"Basic Song Data Requested by, {chat.id}:-> {song_data}",
+    logger.info(
+        f"Basic Song Data Requested by, {user.id}:-> {song_data}",
     )
 
     star_cost = calculate_song_cost(
@@ -118,11 +96,11 @@ async def handle_suno_song_link(
     # i will impliment these features later
 
     try:
-        buttons = generate_dynamic_keyboard(final_song_url)
-        if settings.bot.send_song_photo:
+        if cfg.send_song_photo:
+            buttons = generate_dynamic_keyboard(context.bot.username, final_song_url)
             await message.reply_photo(
                 photo=song_data.image_url or "",
-                # TODO i need to htink how to handle image if not
+                # TODO i need to think how to handle image if not
                 caption=caption,
                 do_quote=True,
                 reply_markup=InlineKeyboardMarkup(buttons),
@@ -136,6 +114,7 @@ async def handle_suno_song_link(
         song_path_after_download = await asyncio.to_thread(
             download_suno_song,
             song_data,
+            song_format,
         )
 
         uploading_sticker = await message.reply_sticker(
@@ -154,10 +133,10 @@ async def handle_suno_song_link(
                 )
                 try:
                     song_caption = None
-                    if settings.bot.show_song_caption:
+                    if cfg.show_song_caption:
                         song_caption = (
                             f"🎵✨ Enjoy Your Song!\n\n"
-                            f"🌐 https://SunoAisongDownload.Online\n"
+                            f"🌐 {settings.app.WEBSITE_URL}\n"
                             f"📥 Download Any Suno Song Instantly!\n"
                             f"💡 For the Best Experience, Open Our Website in Google Chrome 🚀"
                         )
@@ -168,7 +147,7 @@ async def handle_suno_song_link(
                         # performer="Rana Universe Performer",
                         # title="Rana Universe Track Title",
                         caption=song_caption,
-                        thumbnail=get_audio_thumbnail(audio_path),
+                        thumbnail=get_audio_thumbnail(cfg, audio_path),
                         do_quote=True,
                     )
 
@@ -183,13 +162,14 @@ async def handle_suno_song_link(
                             audio_file_id=audio_after_send.audio.file_id,
                             user_name=f"{user_mention}",
                             song=song_data,
+                            chat_id=cfg.song_forward_group_id,
                         )
 
                 except Exception as e:
                     await message.reply_text(
                         f"Sending Audio Got TimeOUT, Please Contact Admin",
                     )
-                    RanaLogger.info(f"{e}")
+                    logger.info(f"{e}")
                     return ()
 
         else:
@@ -205,7 +185,7 @@ async def handle_suno_song_link(
         await uploading_sticker.delete()
 
     except BadRequest as e:
-        RanaLogger.warning(
+        logger.warning(
             f"❌ Telegram could not send the image: {e}",
         )
 
@@ -219,7 +199,7 @@ async def handle_suno_song_link(
         )
 
     except TelegramError as e:
-        RanaLogger.warning(
+        logger.warning(
             f"❌ Telegram error while sending photo: {e}",
         )
 
@@ -238,7 +218,7 @@ async def handle_acemusic_song_link(
     chat = update.effective_chat
     user = update.effective_user
     if not message or not chat or not user:
-        RanaLogger.warning("msg,chat,user must present in call song link from message")
+        logger.warning("msg,chat,user must present in call song link from message")
         return
 
     # start downloading in a worker thread, show the sticker meanwhile
@@ -256,7 +236,7 @@ async def handle_acemusic_song_link(
         try:
             result = await task
         except Exception as e:
-            RanaLogger.error(f"Error downloading acemusic song: {e}")
+            logger.error(f"Error downloading acemusic song: {e}")
             result = None
 
         if result is None:
@@ -267,7 +247,7 @@ async def handle_acemusic_song_link(
             return
 
         print(f"Downloaded song path: {result.audio_path}")
-        RanaLogger.info(f"Acemusic Downloaded {chat.id}:-> {result.audio_path}")
+        logger.info(f"Acemusic Downloaded {chat.id}:-> {result.audio_path}")
 
         # send the file to the user
         with open(result.audio_path, "rb") as audio_file:
@@ -276,11 +256,11 @@ async def handle_acemusic_song_link(
                 duration=result.details.duration_in_seconds,
                 title=result.details.title,
                 do_quote=True,
-                thumbnail=get_audio_thumbnail(),
+                thumbnail=get_audio_thumbnail(get_cfg(context)),
             )
 
     except TelegramError as e:
-        RanaLogger.warning(f"Telegram error while sending acemusic song: {e}")
+        logger.warning(f"Telegram error while sending acemusic song: {e}")
         await message.reply_text(
             "Sending the audio failed, please try again.", do_quote=True
         )

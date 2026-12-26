@@ -5,10 +5,15 @@ main.py
 This is the entrypoint to start the tg bot
 """
 
-import logging
 import asyncio
+import logging
 import signal
+
 from app.bot_tg.builder import build_manager
+from app.shared.logger_related import setup_logging
+
+#
+
 
 logger = logging.getLogger(__name__)
 
@@ -38,6 +43,10 @@ async def run_all() -> None:
 
 
 def main() -> None:
+    setup_logging()
+    from app.config import settings
+
+    print(settings)
     asyncio.run(run_all())
 
 

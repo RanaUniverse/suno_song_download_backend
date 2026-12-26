@@ -16,10 +16,9 @@ or, all in one:
     result = scraper.download_song(url, folder)
 """
 
+import logging
 import re
 import uuid
-
-
 from dataclasses import dataclass, field
 from pathlib import Path
 from urllib.parse import urlparse
@@ -27,10 +26,8 @@ from urllib.parse import urlparse
 import requests
 from bs4 import BeautifulSoup, Tag
 
-from app.shared.logger_related import RanaLogger
-
 #
-
+logger = logging.getLogger(__name__)
 HEADERS = {
     "User-Agent": (
         "Mozilla/5.0 (X11; Ubuntu; Linux x86_64; rv:130.0) Gecko/20100101 Firefox/130.0"
@@ -42,7 +39,7 @@ HEADERS = {
 
 PAGE_TIMEOUT = 15  # seconds, for the HTML page
 FILE_TIMEOUT = (10, 60)  # (connect, read) seconds, for mp3 / image files
-CHUNK_SIZE = 64 * 1024 *1024
+CHUNK_SIZE = 64 * 1024 * 1024
 
 # Some servers send mp3 as octet-stream, so accept that too.
 AUDIO_CONTENT_TYPES = ("audio/", "application/octet-stream")
@@ -100,7 +97,7 @@ class AceSongDetails:
     audio_url: str | None = None
     cover_url: str | None = None
     metadata: SongMetadata = field(default_factory=SongMetadata)
-    lyrics: list[LyricSection] = field(default_factory=list)
+    lyrics: list[LyricSection] = field(default_factory=list[LyricSection])
 
     @property
     def duration_in_seconds(self) -> int | None:
@@ -232,7 +229,7 @@ class AceSongScraper:
             response = self.session.get(song_url, timeout=PAGE_TIMEOUT)
             response.raise_for_status()
         except requests.RequestException as e:
-            RanaLogger.warning(f"AceMusic page request failed for {song_url}: {e}")
+            logger.warning(f"AceMusic page request failed for {song_url}: {e}")
             return None
 
         soup = BeautifulSoup(
@@ -249,7 +246,7 @@ class AceSongScraper:
         )
 
         if not details.audio_url:
-            RanaLogger.warning(f"No og:audio found on {song_url}")
+            logger.warning(f"No og:audio found on {song_url}")
             return None
 
         return details
@@ -265,7 +262,7 @@ class AceSongScraper:
         Download the mp3 using the audio_url we already scraped.
         """
         if not song.audio_url:
-            RanaLogger.warning("download_audio: song has no audio_url")
+            logger.warning("download_audio: song has no audio_url")
             return None
 
         ext = _extension_from_url(song.audio_url, default=".mp3")
@@ -284,7 +281,7 @@ class AceSongScraper:
         Download the cover image using the cover_url we already scraped.
         """
         if not song.cover_url:
-            RanaLogger.warning("download_cover: song has no cover_url")
+            logger.warning("download_cover: song has no cover_url")
             return None
 
         ext = _extension_from_url(song.cover_url, default=".jpg")
@@ -347,7 +344,7 @@ class AceSongScraper:
 
                 content_type = response.headers.get("Content-Type", "").lower()
                 if not content_type.startswith(allowed_content_types):
-                    RanaLogger.error(
+                    logger.error(
                         f"Unexpected Content-Type {content_type or 'unknown'!r} for {url}"
                     )
                     return None
@@ -358,14 +355,14 @@ class AceSongScraper:
                             f.write(chunk)
 
             if part.stat().st_size == 0:
-                RanaLogger.error(f"Downloaded an empty file from {url}")
+                logger.error(f"Downloaded an empty file from {url}")
                 return None
 
             part.replace(destination)
             return destination
 
         except (requests.RequestException, OSError) as e:
-            RanaLogger.error(f"Download failed for {url}: {e}")
+            logger.error(f"Download failed for {url}: {e}")
             return None
 
         finally:

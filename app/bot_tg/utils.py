@@ -8,11 +8,10 @@ get the correct things for differne purpose
 import html
 from urllib.parse import urlparse
 
-
 from telegram import MessageEntity
+from telegram.ext import ContextTypes
 
-
-from app.config import settings
+from app.config import BotConfig, settings
 from app.features.base import SongProvider
 
 #
@@ -107,3 +106,12 @@ def escape_html_or_default(
     if value is None or value == "":
         return default
     return html.escape(str(value))
+
+
+def get_cfg(context: ContextTypes.DEFAULT_TYPE) -> BotConfig:
+    cfg = context.bot_data.get("cfg")
+    if not isinstance(cfg, BotConfig):
+        raise RuntimeError(
+            "bot_data['cfg'] is missing or has the wrong type",
+        )
+    return cfg
