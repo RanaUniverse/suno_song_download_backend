@@ -431,7 +431,7 @@ class BotConfig(BaseModel):
 
     help_account_username: str | None = None
     song_forward_group_id: int | None = None
-    notification_group_id: int | None = song_forward_group_id # for now only
+    notification_group_id: int | None = song_forward_group_id  # for now only
 
     updates_channel: ChannelConfig | None = None  # replaces channel_username
     require_channel_join: bool = False
@@ -454,7 +454,7 @@ class BotConfig(BaseModel):
     audio_thumbnail_brand_path: Path = Path(
         "static/RanaUniverseLogoForThumbnailTelegramBot.png"
     )
-    audio_thumbnail_browser_path: Path = Path("static/BrowserLogoForThumbnail.jpg")
+    audio_thumbnail_browser_path: Path = Path("static/BrowserLogoForThumbnail.png")
     show_song_caption: bool = Field(
         default=True,
         description="If i want to shows some informaiton with "
@@ -479,7 +479,7 @@ class WebNotifySettings(BaseModel):
 
     notifier_bot: BotName = "main_bot"
     health_check_notify_enabled: bool = True
-    health_check_notify_chat_id: int | None = None
+    health_check_notify_chat_id: int
     web_download_notify_enabled: bool = True
 
 
@@ -506,7 +506,7 @@ class Settings(BaseSettings):
     bots: dict[BotName, BotConfig] = {}
 
     bot_notify: BotNotifySettings = Field(default_factory=BotNotifySettings)
-    web_notify: WebNotifySettings = Field(default_factory=WebNotifySettings)
+    web_notify: WebNotifySettings
 
     song: SongSettings
     data_path: PathSettings = Field(default_factory=PathSettings)

@@ -48,7 +48,7 @@ help_message = "Pro PLan Activated BK Ranjan"
 
 [web_notify]
 notifier_bot = "main_bot"
-health_check_notify_chat_id = -1001111111111
+health_check_notify_chat_id = 8176162859
 
 [song]
 cost_applicable = false
