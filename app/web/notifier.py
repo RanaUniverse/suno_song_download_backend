@@ -180,7 +180,7 @@ def collect_client_info(
 
 def _client_lines(c: ClientInfo) -> str:
     return (
-        f"{_ip_lines(locg)}"  # in _client_lines use _ip_lines(c)
+        f"{_ip_lines(c)}"  # in _client_lines use _ip_lines(c)
         f"📱 <b>Platform:</b> {esc(c.platform)}\n"
         f"🖥 <b>Screen:</b> {esc(c.screen)} (window {esc(c.viewport)})\n"
         f"🌍 <b>Language / Timezone:</b> {esc(c.lang)} / {esc(c.tz)}\n"
