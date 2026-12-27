@@ -90,6 +90,7 @@ async def notify_song_downloaded(
     bot: Bot,
     audio_file_id: str,
     user_name: str,
+    user_id:int,
     song: SongInfo,
     *,
     chat_id: ChatId | None,
@@ -101,7 +102,9 @@ async def notify_song_downloaded(
     the user, so the file is not uploaded again.
     """
     caption = (
-        f"🎵 <b>Song downloaded by:</b> {user_name}\n\n"
+        f"🎵 <b>Song downloaded by:</b> {user_name} "
+        f"<code>{user_id}</code>"
+        "\n\n"
         f"{generate_song_details_only(song)}"
     )
 
