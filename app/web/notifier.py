@@ -215,6 +215,7 @@ def build_download_requested_text(client: ClientInfo, url: str, fmt: str) -> str
         f"🕒 <code>{_now_ist()}</code>\n"
         f"🔗 <b>Song URL:</b> {html.escape(url[:300])}\n"
         f"🎚 <b>Format:</b> {html.escape(fmt.upper())}\n"
+        f"🏳️ <b>Country:</b> {esc(client.country)}\n"
         f"{_client_lines(client)}"
     )
 
