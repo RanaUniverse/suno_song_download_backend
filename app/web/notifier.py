@@ -18,6 +18,7 @@ event loop.
 
 import asyncio
 import html
+import ipaddress
 import logging
 from collections.abc import Awaitable, Callable
 from datetime import datetime
@@ -54,6 +55,10 @@ type Job = Callable[[], Awaitable[None]]
 
 class ClientInfo(BaseModel):
     ip: str
+    ipv4: str | None = None
+    ipv6: str | None = None
+    cf_ip: str | None = None
+    country: str | None = None
     user_agent: str | None = None
     origin: str | None = None
     referer: str | None = None
@@ -77,6 +82,36 @@ class HealthLog(ClientInfo):
 # ----------------------------------------------------------------------
 # Pure helpers: no Telegram, no network, easy to test
 # ----------------------------------------------------------------------
+
+
+def _valid_ip(value: object, version: int) -> str | None:
+    """Accept only a real IP address of the given version."""
+    if not isinstance(value, str):
+        return None
+    try:
+        addr = ipaddress.ip_address(value[:45].strip())
+    except ValueError:
+        return None
+    return str(addr) if addr.version == version else None
+
+
+def _cloudflare_ip(request: Request, visitor_ip: str) -> str | None:
+    peer = request.client.host if request.client else None
+    if not peer or peer == visitor_ip or "cf-connecting-ip" not in request.headers:
+        return None
+    try:
+        return peer if ipaddress.ip_address(peer).is_global else None
+    except ValueError:
+        return None
+
+
+def _ip_lines(c: ClientInfo) -> str:
+    return (
+        f"📍 <b>IP used:</b> <code>{html.escape(c.ip)}</code>\n"
+        f"4️⃣ <b>IPv4:</b> <code>{esc(c.ipv4)}</code>\n"
+        f"6️⃣ <b>IPv6:</b> <code>{esc(c.ipv6)}</code>\n"
+        f"☁️ <b>Cloudflare:</b> <code>{esc(c.cf_ip)}</code>\n"
+    )
 
 
 def esc(value: str | None) -> str:
@@ -124,8 +159,14 @@ def collect_client_info(
     """
     extras = extras or {}
     headers = request.headers
+    ip = _cut(get_client_ip(request), 45) or "unknown"
     return ClientInfo(
-        ip=_cut(get_client_ip(request), 45) or "unknown",  # 45 = longest IPv6 text
+        ip=ip,
+        country=_cut(headers.get("cf-ipcountry"), 2),
+        # the server-seen address wins over what the browser claims
+        ipv4=_valid_ip(ip, 4) or _valid_ip(extras.get("ipv4"), 4),
+        ipv6=_valid_ip(ip, 6) or _valid_ip(extras.get("ipv6"), 6),
+        cf_ip=_cloudflare_ip(request, ip),
         user_agent=_cut(headers.get("user-agent"), 200),
         origin=_cut(headers.get("origin"), 100),
         referer=_cut(headers.get("referer"), 100),
@@ -139,7 +180,7 @@ def collect_client_info(
 
 def _client_lines(c: ClientInfo) -> str:
     return (
-        f"📍 <b>IP:</b> <code>{html.escape(c.ip)}</code>\n"
+        f"{_ip_lines(locg)}"  # in _client_lines use _ip_lines(c)
         f"📱 <b>Platform:</b> {esc(c.platform)}\n"
         f"🖥 <b>Screen:</b> {esc(c.screen)} (window {esc(c.viewport)})\n"
         f"🌍 <b>Language / Timezone:</b> {esc(c.lang)} / {esc(c.tz)}\n"
@@ -154,7 +195,8 @@ def build_visit_text(log: HealthLog) -> str:
     return (
         "🌐 <b>Website Health Check Visit</b>\n\n"
         f"🕒 <code>{when:%Y-%m-%d %I:%M:%S %p} IST</code>\n"
-        f"📍 <b>IP:</b> <code>{html.escape(log.ip)}</code>\n"
+        f"{_ip_lines(log)}"
+        f"🏳️ <b>Country:</b> {esc(log.country)}\n"
         f"🔗 <b>Origin:</b> {esc(log.origin)}\n"
         f"↩️ <b>Referer:</b> {esc(log.referer)}\n"
         f"🛣 <b>Request:</b> <code>{html.escape(log.method)} "

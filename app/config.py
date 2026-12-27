@@ -13,7 +13,6 @@ from pathlib import Path
 from typing import Any, Literal, TypeGuard
 from urllib.parse import urlsplit
 
-
 from pydantic import (  # AnyHttpUrl,
     BaseModel,
     ConfigDict,

@@ -10,7 +10,7 @@ from telegram import InlineKeyboardMarkup, Update
 from telegram.ext import ContextTypes
 
 from ...ui.keyboards import generate_login_premium_keyboard
-from ...ui.text_formatter import  get_not_logged_in_message
+from ...ui.text_formatter import get_not_logged_in_message
 
 #
 
@@ -52,4 +52,4 @@ async def download_command(
             reply_markup=InlineKeyboardMarkup(generate_login_premium_keyboard()),
         )
         return
-    #TODO
+    # TODO

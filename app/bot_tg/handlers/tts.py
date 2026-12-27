@@ -10,8 +10,9 @@ import logging
 from telegram import InlineKeyboardMarkup, Update
 from telegram.ext import ContextTypes
 
-from app.features.tts.service import text_to_speech
 from app.config import get_settings
+from app.features.tts.service import text_to_speech
+
 from ..constants import StickerFileId
 from ..services.notifications import notify_text_to_audio_generated
 from ..services.thumbnail import get_audio_thumbnail

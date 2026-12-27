@@ -390,6 +390,8 @@ async def list_downloaded_files():
 
 
 class VisitQuery(BaseModel):
+    ipv4: str | None = None
+    ipv6: str | None = None
     visit: bool = False
     screen: str | None = Field(default=None, max_length=20)
     viewport: str | None = Field(default=None, max_length=20)

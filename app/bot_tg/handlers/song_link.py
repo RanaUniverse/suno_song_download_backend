@@ -37,6 +37,7 @@ from ..utils import get_cfg
 logger = logging.getLogger(__name__)
 settings = get_settings()
 
+
 async def handle_suno_song_link(
     update: Update,
     context: ContextTypes.DEFAULT_TYPE,

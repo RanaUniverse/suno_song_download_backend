@@ -23,7 +23,7 @@ from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from pathlib import Path
-from app.bot_tg.utils import get_cfg
+
 import imageio_ffmpeg  # type: ignore
 from telegram import (
     Audio,
@@ -44,6 +44,7 @@ from telegram.ext import (
 )
 
 from app.bot_tg.constants import StickerFileId
+from app.bot_tg.utils import get_cfg
 from app.config import settings
 
 from .services.notifications import notify_song_merge_done
@@ -495,7 +496,8 @@ async def merge_now(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
                 bot=context.bot,
                 audio_file_id=audio_msg.audio.file_id,
                 user_name=f"{user_mention}",
-                merged_count=total_count,chat_id=cfg.song_forward_group_id,
+                merged_count=total_count,
+                chat_id=cfg.song_forward_group_id,
             )
 
     await light_sticker.delete()
