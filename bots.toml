@@ -21,24 +21,24 @@ help_message = """
 Send me an audio file and I will help you.
 Use /start to begin again.
 """
-intro_video_file_id = ""
+intro_video_file_id = "BAACAgEAAxkDAALxHmsTaL95iqaY921aJsaIebIAAfndNQACswwAAg5IYEY4S6jW20myvT0E"
 
 [bots.supravat]
 start_message = "Hello I am Supravat Bot To Download Songs from Suno🎵"
+help_message = "Pro PLan Activated Supravat"
 default_song_format = "m4a"
 audio_thumbnail_mode = "brand"
 audio_thumbnail_brand_path = "static/SupravatTelegramBotLogoForThumb.png"
 show_song_caption = false
 send_song_photo = false
-help_message = "Pro PLan Activated Supravat"
 
 [bots.bkranjan]
 start_message = "Hello I am BK Ranjan PRO Subscription Bot🎵"
+help_message = "Pro PLan Activated BK Ranjan"
 default_song_format = "mp3"
 audio_thumbnail_mode = "brand"
 audio_thumbnail_brand_path = "static/BkRanjanTelegramBotLogoForThumb.png"
 show_song_caption = false
-help_message = "Pro PLan Activated BK Ranjan"
 
 [bots.usesuno]
 # xxx/
