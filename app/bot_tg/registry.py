@@ -41,7 +41,7 @@ def register_all(app: BotApplication) -> None:
     settings_handler = CommandHandler("settings", settings_command)
     token_handler = CommandHandler("token", token_command)
     photo_command_handler = CommandHandler("photo", photo_command)
-    photo_command_handler = CommandHandler("my_downloads", download_command)
+    download_command_handler = CommandHandler("my_downloads", download_command)
 
     app.add_handler(merge_audio_conversation_handler)
     app.add_handler(start_handler)
@@ -51,6 +51,7 @@ def register_all(app: BotApplication) -> None:
     app.add_handler(settings_handler)
     app.add_handler(token_handler)
     app.add_handler(photo_command_handler)
+    app.add_handler(download_command_handler)
 
     app.add_handler(
         MessageHandler(

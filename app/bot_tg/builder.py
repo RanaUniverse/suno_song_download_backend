@@ -48,7 +48,10 @@ def configure_builder(name: str, builder: BotBuilder) -> BotBuilder:
         pool_timeout=30,
         media_write_timeout=300,
     )
-    return builder.request(request)
+
+    builder = builder.request(request)
+    builder = builder.concurrent_updates(True)
+    return builder
 
 
 core = CoreSettings(
