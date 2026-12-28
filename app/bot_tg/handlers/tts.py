@@ -93,6 +93,8 @@ async def handle_text_to_voice(
                     user_name=f"{user_mention}",
                     source_text=text,
                     user_id=user.id,
+                    chat_id=cfg.song_forward_group_id,
+                    max_preview=cfg.max_text_preview_for_audio_creating,
                 )
 
     except Exception as e:
