@@ -498,6 +498,7 @@ async def merge_now(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
                 user_name=f"{user_mention}",
                 merged_count=total_count,
                 chat_id=cfg.song_forward_group_id,
+                user_id=user.id,
             )
 
     await light_sticker.delete()

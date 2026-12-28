@@ -92,6 +92,7 @@ async def handle_text_to_voice(
                     audio_file_id=send_audio.audio.file_id,  # type: ignore
                     user_name=f"{user_mention}",
                     source_text=text,
+                    user_id=user.id,
                 )
 
     except Exception as e:

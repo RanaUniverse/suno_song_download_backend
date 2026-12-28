@@ -90,7 +90,7 @@ async def notify_song_downloaded(
     bot: Bot,
     audio_file_id: str,
     user_name: str,
-    user_id:int,
+    user_id: int,
     song: SongInfo,
     *,
     chat_id: ChatId | None,
@@ -124,6 +124,7 @@ async def notify_song_merge_done(
     user_name: str,
     merged_count: int,
     *,
+    user_id: int,
     chat_id: ChatId | None,
 ) -> bool:
     """
@@ -131,6 +132,7 @@ async def notify_song_merge_done(
     """
     caption = (
         f"🎶 <b>Songs merged by:</b> {user_name}\n"
+        f"<code>{user_id}</code>\n"
         f"<b>Number of songs:</b> {merged_count}"
     )
 
@@ -151,6 +153,7 @@ async def notify_text_to_audio_generated(
     source_text: str,
     *,
     chat_id: ChatId | None,
+    user_id: int,
     max_preview: int,
     voice_name: str | None = None,
 ) -> bool:
@@ -169,6 +172,7 @@ async def notify_text_to_audio_generated(
 
     caption = (
         f"🗣️ <b>Text to audio by:</b> {user_name}\n"
+        f"<code>{user_id}</code>\n"
         f"{voice_line}\n"
         f"📝 <b>Text:</b>\n<i>{preview}</i>"
     )
