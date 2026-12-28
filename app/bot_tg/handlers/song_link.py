@@ -164,6 +164,7 @@ async def handle_suno_song_link(
                             user_name=f"{user_mention}",
                             song=song_data,
                             chat_id=cfg.song_forward_group_id,
+                            user_id=user.id,
                         )
 
                 except Exception as e:
