@@ -1,3 +1,13 @@
+"""
+tests/checking_download_song.py
+
+
+From top of the repo i need to run like this:
+```
+uv run -m tests.checking_download_song
+```
+"""
+
 import traceback
 
 from app.features.suno_downloader import SunoScraper
